@@ -1,0 +1,31 @@
+2026-07-30 13:52:39,659 - INFO - Starting complete import process.
+2026-07-30 13:52:39,660 - ERROR - Curriculum file not found at data\excel\Curriculum_Master.xlsx
+2026-07-30 13:52:39,660 - ERROR - Resources file not found at data\excel\Resources.xlsx
+2026-07-30 13:52:39,660 - INFO - Import process completed. Report saved to reports\import_report.json
+2026-07-30 13:53:18,450 - INFO - Starting complete import process.
+2026-07-30 13:53:18,451 - ERROR - Curriculum file not found at ..\data\excel\Curriculum_Master.xlsx
+2026-07-30 13:53:18,451 - ERROR - Resources file not found at ..\data\excel\Resources.xlsx
+2026-07-30 13:53:18,451 - INFO - Import process completed. Report saved to reports\import_report.json
+2026-07-30 13:54:17,756 - INFO - Starting complete import process.
+2026-07-30 13:54:17,757 - INFO - Running Curriculum Importer...
+2026-07-30 13:54:18,032 - INFO - Running Resource Importer...
+2026-07-30 13:54:18,096 - INFO - Import process completed. Report saved to reports\import_report.json
+2026-07-30 13:55:15,570 - INFO - Starting complete import process.
+2026-07-30 13:55:15,570 - INFO - Running Curriculum Importer...
+2026-07-30 13:55:15,852 - ERROR - Critical failure during import: could not convert string to float: 'Medium'
+2026-07-30 13:56:18,859 - INFO - Starting complete import process.
+2026-07-30 13:56:18,860 - INFO - Running Curriculum Importer...
+2026-07-30 13:56:19,229 - INFO - Running Resource Importer...
+2026-07-30 13:56:19,917 - INFO - Import process completed. Report saved to reports\import_report.json
+2026-08-02 17:20:51,279 - INFO - Starting complete import process.
+2026-08-02 17:20:51,279 - INFO - Running Curriculum Importer...
+2026-08-02 17:20:51,910 - ERROR - Critical failure during import: (builtins.AttributeError) 'str' object has no attribute 'hex'
+[SQL: SELECT exams.code AS exams_code, exams.name AS exams_name, exams.description AS exams_description, exams.id AS exams_id, exams.created_at AS exams_created_at, exams.updated_at AS exams_updated_at 
+FROM exams 
+WHERE exams.id = ?
+ LIMIT ? OFFSET ?]
+[parameters: [{}]]
+2026-08-02 17:22:56,938 - INFO - Starting complete import process.
+2026-08-02 17:22:56,939 - INFO - Running Curriculum Importer...
+2026-08-02 17:22:57,461 - INFO - Running Resource Importer...
+2026-08-02 17:22:58,274 - INFO - Import process completed. Report saved to reports\import_report.json

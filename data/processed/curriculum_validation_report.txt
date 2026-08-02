@@ -1,0 +1,23 @@
+Curriculum Validation Report
+============================
+
+Passed checks (11)
+✓ Curriculum file exists: E:\Exam Preparation Platform\data\excel\Curriculum.xlsx
+✓ Workbook opens successfully.
+✓ All required columns are present.
+✓ No completely empty rows found.
+✓ No duplicate curriculum_id values.
+✓ No duplicate subtopic_id values.
+✓ Required fields are populated for each curriculum level.
+✓ Learning order values are numeric when supplied.
+✓ Prerequisite values reference existing curriculum records.
+✓ Subject names are consistent for each subject_id.
+✓ Topic names are consistent for each topic_id.
+
+Warnings (0)
+None
+
+Errors (1)
+✗ Duplicate topic_id values: topic_mock_001.
+
+Result: FAILED

@@ -1,0 +1,4 @@
+topic_id,subject_id,topic_code,topic_name,display_order,status,difficulty_level,created_at,updated_at
+topic_sample_basics,subject_sample_foundations,BASICS,Sample Basics,1,active,introductory,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+topic_sample_concepts,subject_sample_foundations,CONCEPTS,Sample Core Concepts,2,active,intermediate,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+topic_sample_application,subject_sample_methods,APPLICATION,Sample Application,1,active,advanced,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

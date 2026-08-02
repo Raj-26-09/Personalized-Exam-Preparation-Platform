@@ -1,43 +1,63 @@
 # Exam Preparation Platform
 
-Foundation for an AI-powered exam preparation platform. This repository contains a React/Vite frontend and FastAPI backend, prepared for future feature development.
+An AI-powered exam preparation platform built to dynamically adapt to a student's baseline familiarity, curate personalized study plans, and provide insightful analytics. 
+
+This repository contains a full-stack application featuring a highly interactive React/Vite frontend natively communicating with a robust FastAPI backend.
+
+## Architecture
+
+- **Frontend**: React 19, Vite, React Router, Context API, Tailwind CSS variables (Dark/Light themes). Native CSS histograms and layouts (No external component/charting dependencies).
+- **Backend**: FastAPI, Pydantic, Python 3.12. Designed with an extensible data layer ready for MongoDB persistence.
+- **State Management**: Frontend leverages Context API with deep `localStorage` persistence to ensure seamless reloading and data retention across long study sessions.
 
 ## Structure
 
 ```text
-frontend/    React 19, Vite, React Router, Tailwind CSS
-backend/     FastAPI application package
-datasets/    Source datasets
+frontend/    React frontend (Pages, Components, Context, Routing, Services)
+backend/     FastAPI application (Routers, Services, Schemas, Models)
+data/        Excel workbooks, schema documentation, and data pipeline folders
 ```
 
-## Quick start
+## Quick Start
 
-### Frontend
+### 1. Backend Setup
 
+```bash
+cd backend
+python -m venv .venv
+# On Windows: .venv\Scripts\activate
+# On Mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+The API is available at `http://localhost:8000`. Interactive OpenAPI documentation is accessible at `/docs`.
+
+### 2. Frontend Setup
+
+In a new terminal window:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-
 The frontend runs at the URL shown by Vite (normally `http://localhost:5173`).
 
-### Backend
+## Environment Variables
+Copy `.env.example` to `.env` in the root repository.
+Ensure that `VITE_API_URL` on the frontend aligns with your FastAPI host.
 
-```bash
-cd backend
-python -m venv .venv
-.venv\\Scripts\\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
+## Current Workflow & Features
 
-The API is available at `http://localhost:8000`; interactive docs are at `/docs`.
+This platform demonstrates a complete end-to-end academic preparation workflow:
+1. **Landing & Authentication**
+2. **Exam Selection**
+3. **Multi-step Onboarding Wizard**
+4. **Topic Familiarity Assessment**: Dynamic testing to gauge baseline skills.
+5. **AI Category Prediction**: Categorizes users (e.g., Beginner, Advanced).
+6. **Personalized Recommendations**: Subject-wise mapping of prioritized topics.
+7. **Study Plan**: Dual view (Timeline/Calendar) schedule builder.
+8. **Dashboard & Analytics**: Highly detailed tracking of streaks, estimations, and automated AI insights identifying strongest/weakest topics dynamically.
 
-## Environment
-
-Copy `.env.example` to `.env` at the repository root and adjust values as needed. The backend reads its configuration from this root file when available.
-
-## Scope
-
-This is setup only. Authentication, AI integration, MongoDB operations, and product business logic are deliberately not implemented.
+## Known Limitations & Future Scope
+- The backend uses transient memory storage schemas for demonstration purposes. Connecting a NoSQL provider (e.g. MongoDB) in `app/db` is required for persistent scale.
+- Real-world AI engines (OpenAI/Gemini) can be plugged into the assessment prediction models.

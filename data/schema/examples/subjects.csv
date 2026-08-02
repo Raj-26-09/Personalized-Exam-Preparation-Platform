@@ -1,0 +1,3 @@
+subject_id,exam_id,subject_code,subject_name,display_order,status,description,created_at,updated_at
+subject_sample_foundations,exam_sample_cse,FOUNDATIONS,Sample Foundations,1,active,Illustrative subject only,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+subject_sample_methods,exam_sample_cse,METHODS,Sample Methods,2,active,Illustrative subject only,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

@@ -1,0 +1,3 @@
+exam_id,exam_code,exam_name,status,description,created_at,updated_at
+exam_sample_cse,SAMPLE_CSE,Sample Computer Science Examination,active,Illustrative record only,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+exam_sample_general,SAMPLE_GENERAL,Sample General Examination,inactive,Illustrative record only,2026-01-02T00:00:00Z,2026-01-02T00:00:00Z

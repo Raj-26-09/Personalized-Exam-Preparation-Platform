@@ -1,0 +1,10 @@
+import React from 'react';
+
+export default function Practice() {
+  return (
+    <div>
+      <h1>Practice</h1>
+      <p>Topic-wise practice questions based on your study plan.</p>
+    </div>
+  );
+}

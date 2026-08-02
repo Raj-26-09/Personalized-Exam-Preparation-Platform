@@ -1,0 +1,4 @@
+subtopic_id,topic_id,subtopic_code,subtopic_name,display_order,status,estimated_study_minutes,created_at,updated_at
+subtopic_sample_basics_a,topic_sample_basics,BASICS_A,Sample Basics A,1,active,30,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+subtopic_sample_basics_b,topic_sample_basics,BASICS_B,Sample Basics B,2,active,45,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+subtopic_sample_concepts_a,topic_sample_concepts,CONCEPTS_A,Sample Concepts A,1,active,40,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

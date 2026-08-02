@@ -1,4 +1,9 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
-pydantic-settings>=2.0.0
-pymongo>=4.0.0
+fastapi
+uvicorn
+pandas
+openpyxl
+pydantic
+python-dotenv
+sqlalchemy
+psycopg2-binary
+alembic

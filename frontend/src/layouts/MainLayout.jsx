@@ -1,17 +1,20 @@
-import { Outlet } from 'react-router-dom'
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
+import React from 'react';
+import { Outlet } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 
-function MainLayout() {
+export default function MainLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <Outlet />
-      </main>
+    <div className="layout-root">
+      <Navbar />
+      <div className="layout-body">
+        <Sidebar />
+        <main className="layout-main">
+          <Outlet />
+        </main>
+      </div>
       <Footer />
     </div>
-  )
+  );
 }
-
-export default MainLayout

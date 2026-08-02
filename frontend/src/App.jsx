@@ -1,17 +1,16 @@
-import { Route, Routes } from 'react-router-dom'
-import MainLayout from './layouts/MainLayout'
-import HomePage from './pages/HomePage'
-import NotFoundPage from './pages/NotFoundPage'
+import React from 'react';
+import { RouterProvider } from 'react-router-dom';
+import { StudentProvider } from './context/StudentContext';
+import { ThemeProvider } from './context/ThemeContext';
+import router from './routes/router';
+import './styles/index.css';
 
-function App() {
+export default function App() {
   return (
-    <Routes>
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
-  )
+    <ThemeProvider>
+      <StudentProvider>
+        <RouterProvider router={router} />
+      </StudentProvider>
+    </ThemeProvider>
+  );
 }
-
-export default App

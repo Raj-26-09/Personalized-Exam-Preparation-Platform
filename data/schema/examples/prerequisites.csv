@@ -1,0 +1,3 @@
+prerequisite_id,prerequisite_topic_id,dependent_topic_id,dependency_type,rationale,created_at,updated_at
+prerequisite_sample_001,topic_sample_basics,topic_sample_concepts,required,Illustrative dependency only,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+prerequisite_sample_002,topic_sample_concepts,topic_sample_application,recommended,Illustrative dependency only,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

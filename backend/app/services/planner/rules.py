@@ -1,0 +1,3 @@
+# Planner configuration rules
+DEFAULT_DAILY_HOURS_FALLBACK = 2.0
+MAX_SESSIONS_PER_DAY = 5
