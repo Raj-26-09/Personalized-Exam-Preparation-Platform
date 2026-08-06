@@ -23,7 +23,7 @@ const ProgressDashboard = React.lazy(() => import('../pages/ProgressDashboard'))
 const Profile = React.lazy(() => import('../pages/Profile'));
 const Settings = React.lazy(() => import('../pages/Settings'));
 
-// Legacy pages kept for API wiring later
+// Assessment (LLM Chat)
 const Assessment = React.lazy(() => import('../pages/Assessment'));
 const Category = React.lazy(() => import('../pages/Category'));
 
@@ -70,6 +70,7 @@ const router = createBrowserRouter([
       { path: 'progress',        element: <React.Suspense fallback={<Fallback />}><ProgressDashboard /></React.Suspense> },
       { path: 'profile',         element: <React.Suspense fallback={<Fallback />}><Profile /></React.Suspense> },
       { path: 'settings',        element: <React.Suspense fallback={<Fallback />}><Settings /></React.Suspense> },
+      { path: 'assessment',      element: <React.Suspense fallback={<Fallback />}><Assessment /></React.Suspense> },
     ],
   },
 ]);

@@ -48,12 +48,13 @@ def generate_roadmap(selected_topics: List[str], weak_topics: List[str], strong_
 
                 priority = calculate_priority_score(topic_id, is_weak, is_prereq, weightage)
 
+                base_hours = float(topic.estimated_hours) if getattr(topic, "estimated_hours", None) is not None else None
                 if is_weak:
-                    est_hours = HOURS_PER_WEAK_TOPIC
+                    est_hours = round(base_hours * 1.5, 1) if base_hours else HOURS_PER_WEAK_TOPIC
                 elif is_strong:
-                    est_hours = HOURS_PER_STRONG_TOPIC
+                    est_hours = round(base_hours * 0.6, 1) if base_hours else HOURS_PER_STRONG_TOPIC
                 else:
-                    est_hours = HOURS_PER_NORMAL_TOPIC
+                    est_hours = round(base_hours * 1.0, 1) if base_hours else HOURS_PER_NORMAL_TOPIC
 
                 resources = get_resources_for_topic(topic_id, db)
 
@@ -102,12 +103,14 @@ def generate_roadmap(selected_topics: List[str], weak_topics: List[str], strong_
 
                     priority = calculate_priority_score(topic_id, is_weak, is_prereq, weightage)
 
+                    row_est = row.get("estimated_hours")
+                    base_hours = float(row_est) if row_est is not None and not pd.isna(row_est) else None
                     if is_weak:
-                        est_hours = HOURS_PER_WEAK_TOPIC
+                        est_hours = round(base_hours * 1.5, 1) if base_hours else HOURS_PER_WEAK_TOPIC
                     elif is_strong:
-                        est_hours = HOURS_PER_STRONG_TOPIC
+                        est_hours = round(base_hours * 0.6, 1) if base_hours else HOURS_PER_STRONG_TOPIC
                     else:
-                        est_hours = HOURS_PER_NORMAL_TOPIC
+                        est_hours = round(base_hours * 1.0, 1) if base_hours else HOURS_PER_NORMAL_TOPIC
 
                     resources = get_resources_for_topic(topic_id, db)
 

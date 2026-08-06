@@ -13,5 +13,5 @@ from app.models.question import Question  # noqa
 
 # Runtime / student models
 from app.models.student import Student, StudentAssessment, StudentTopicSelection  # noqa
-from app.models.assessment import AdaptiveAssessment  # noqa
+from app.models.assessment import AssessmentSession, AssessmentMessage  # noqa
 from app.models.planner import StudySession, StudyProgress  # noqa

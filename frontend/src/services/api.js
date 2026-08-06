@@ -5,7 +5,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 30000, // Increased to 30s for LLM calls
 });
 
 // Request interceptor
@@ -46,10 +46,19 @@ export const studentService = {
   addTopics: (id, data) => api.post(`/students/${id}/topics`, data),
 };
 
-// ── Assessment ─────────────────────────────────────────────────────────────
+// ── LLM Assessment (Chat-Based) ────────────────────────────────────────────
 export const assessmentService = {
-  startAssessment: (studentId) => api.post(`/students/${studentId}/assessment/start`),
-  submitAssessment: (studentId, data) => api.post(`/students/${studentId}/assessment/submit`, data),
+  // Start a new LLM chat assessment session for a specific topic
+  startAssessment: (studentId, topicId) =>
+    api.post('/assessment/start', { student_id: studentId, topic_id: topicId }),
+
+  // Submit a student's text answer for the current session turn
+  submitAnswer: (sessionId, studentAnswer) =>
+    api.post('/assessment/submit-answer', { session_id: sessionId, student_answer: studentAnswer }),
+
+  // Get the completed session results and mapped resources
+  getAssessmentResults: (sessionId) =>
+    api.get(`/assessment/session/${sessionId}/results`),
 };
 
 // ── Recommendations ────────────────────────────────────────────────────────

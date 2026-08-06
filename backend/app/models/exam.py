@@ -1,3 +1,4 @@
+from __future__ import annotations
 from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import List, TYPE_CHECKING
@@ -14,5 +15,4 @@ class Exam(Base):
     name: Mapped[str] = mapped_column(String(255), index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     
-    subjects: Mapped[List["Subject"]] = relationship(back_populates="exam", cascade="all, delete-orphan")
-
+    subjects: Mapped[List[Subject]] = relationship(back_populates="exam", cascade="all, delete-orphan")

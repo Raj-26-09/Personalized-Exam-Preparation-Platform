@@ -1,3 +1,4 @@
+from __future__ import annotations
 from sqlalchemy import String, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import TYPE_CHECKING
@@ -19,5 +20,4 @@ class Resource(Base):
     url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     recommendation_priority: Mapped[int | None] = mapped_column(Integer, nullable=True)
     
-    topic: Mapped["Topic"] = relationship(back_populates="resources")
-
+    topic: Mapped[Topic] = relationship(back_populates="resources")

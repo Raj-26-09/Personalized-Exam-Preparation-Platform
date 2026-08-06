@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import DotField from '../components/DotField';
 
 const features = [
   {
@@ -54,71 +55,52 @@ export default function Home() {
   return (
     <div className="landing">
 
-      {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="landing__hero">
-        <div className="landing__hero-content">
-          <span className="landing__eyebrow">✨ AI-Powered Learning</span>
-          <h1 className="landing__hero-title">
-            AI-Powered Exam<br />Preparation Platform
-          </h1>
-          <p className="landing__hero-sub">
-            Personalized learning powered by AI to help you prepare smarter —
-            not harder. Adaptive assessments, smart roadmaps, and real-time
-            progress tracking built for serious exam aspirants.
-          </p>
-          <div className="landing__hero-actions">
-            <Link to="/register" className="btn btn-primary landing__hero-cta">
-              Get Started →
-            </Link>
-            <Link to="/exams" className="btn btn-outline landing__hero-cta">
-              Explore Exams
-            </Link>
-          </div>
-          <div className="landing__hero-stats">
-            <div className="landing__stat"><strong>10+</strong><span>Exams Supported</span></div>
-            <div className="landing__stat"><strong>500+</strong><span>Curated Topics</span></div>
-            <div className="landing__stat"><strong>AI</strong><span>Adaptive Engine</span></div>
-          </div>
-        </div>
-        <div className="landing__hero-visual" aria-hidden="true">
-          <div className="hero-card">
-            <div className="hero-card__header">
-              <span className="badge badge-success">Assessment Complete</span>
+      {/* ── Hero section with DotField interactive canvas ─────────── */}
+      <div style={{ width: '100%', minHeight: '620px', position: 'relative', overflow: 'hidden', background: '#0F0D15' }}>
+        <DotField
+          dotRadius={2.5}
+          dotSpacing={16}
+          bulgeStrength={80}
+          glowRadius={220}
+          sparkle={false}
+          waveAmplitude={0}
+          cursorRadius={500}
+          cursorForce={0.15}
+          bulgeOnly
+          gradientFrom="rgba(192, 132, 252, 0.95)"
+          gradientTo="rgba(233, 213, 255, 0.85)"
+          glowColor="#9333EA"
+        />
+
+        <section className="landing__hero" style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: '6rem 2rem 5rem' }}>
+          <div className="landing__hero-content" style={{ maxWidth: '840px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+            <span className="landing__eyebrow" style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#E9D5FF', border: '1px solid rgba(168, 85, 247, 0.4)', marginBottom: '1.25rem' }}>
+              ✨ AI-Powered Learning
+            </span>
+            <h1 className="landing__hero-title" style={{ color: '#FFFFFF', textShadow: '0 2px 25px rgba(147, 51, 234, 0.4)', fontSize: '3.25rem', lineHeight: '1.2', marginBottom: '1.25rem' }}>
+              AI-Powered Exam<br />Preparation Platform
+            </h1>
+            <p className="landing__hero-sub" style={{ color: 'rgba(255, 255, 255, 0.85)', maxWidth: '640px', margin: '0 auto 2rem', fontSize: '1.15rem', lineHeight: '1.6' }}>
+              Personalized learning powered by AI to help you prepare smarter —
+              not harder. Adaptive assessments, smart roadmaps, and real-time
+              progress tracking built for serious exam aspirants.
+            </p>
+            <div className="landing__hero-actions" style={{ display: 'flex', justifyContent: 'center', gap: '1rem', width: '100%', marginBottom: '3rem' }}>
+              <Link to="/register" className="btn btn-primary landing__hero-cta" style={{ boxShadow: '0 4px 25px rgba(168, 85, 247, 0.5)', padding: '0.85rem 2rem', fontSize: '1.05rem' }}>
+                Get Started →
+              </Link>
+              <Link to="/exams" className="btn btn-outline landing__hero-cta" style={{ color: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.3)', background: 'rgba(255, 255, 255, 0.08)', padding: '0.85rem 2rem', fontSize: '1.05rem' }}>
+                Explore Exams
+              </Link>
             </div>
-            <div className="hero-card__body">
-              <p className="hero-card__label">Your Category</p>
-              <p className="hero-card__value">Intermediate 🎯</p>
-            </div>
-            <div className="hero-card__progress">
-              <div className="flex justify-between mb-2">
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>OS Concepts</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>72%</span>
-              </div>
-              <div className="progress-bar-wrapper">
-                <div className="progress-bar-fill" style={{ width: '72%' }}></div>
-              </div>
-            </div>
-            <div className="hero-card__progress">
-              <div className="flex justify-between mb-2">
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Data Structures</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>55%</span>
-              </div>
-              <div className="progress-bar-wrapper">
-                <div className="progress-bar-fill warning" style={{ width: '55%' }}></div>
-              </div>
-            </div>
-            <div className="hero-card__progress">
-              <div className="flex justify-between mb-2">
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Algorithms</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>88%</span>
-              </div>
-              <div className="progress-bar-wrapper">
-                <div className="progress-bar-fill success" style={{ width: '88%' }}></div>
-              </div>
+            <div className="landing__hero-stats" style={{ display: 'flex', justifyContent: 'center', gap: '3rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '2rem', width: '100%', maxWidth: '600px' }}>
+              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>10+</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Exams Supported</span></div>
+              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>500+</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Curated Topics</span></div>
+              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>AI</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Adaptive Engine</span></div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ── Features ─────────────────────────────────────── */}
       <section className="landing__section landing__section--alt">

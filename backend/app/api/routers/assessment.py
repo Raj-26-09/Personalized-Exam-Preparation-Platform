@@ -3,20 +3,23 @@ from sqlalchemy.orm import Session
 import uuid
 
 from app.api.deps import get_db
-from app.schemas.assessment import AssessmentStartResponse, AssessmentSubmitRequest, AssessmentResultResponse
-from app.services.assessment.assessment_engine import AssessmentEngine
+from app.schemas.assessment import AssessmentStartRequest, AssessmentStartResponse, AssessmentTurnRequest, AssessmentTurnResponse, AssessmentResultResponse
+from app.services.assessment_service import AssessmentService
 
 router = APIRouter(tags=["Assessment"])
-assessment_engine = AssessmentEngine()
+assessment_service = AssessmentService()
 
-@router.post("/students/{student_id}/assessment/start", response_model=AssessmentStartResponse, status_code=status.HTTP_201_CREATED)
-def start_assessment(student_id: uuid.UUID, db: Session = Depends(get_db)):
-    """Initialize an assessment and return selected questions."""
-    return assessment_engine.start_assessment(db, student_id)
+@router.post("/assessment/start", response_model=AssessmentStartResponse, status_code=status.HTTP_201_CREATED)
+def start_assessment(req: AssessmentStartRequest, db: Session = Depends(get_db)):
+    """Initialize a dynamic LLM assessment session and return the first question."""
+    return assessment_service.start_assessment(db, req.student_id, req.topic_id)
 
-@router.post("/students/{student_id}/assessment/submit", response_model=AssessmentResultResponse)
-def submit_assessment(student_id: uuid.UUID, submit_in: AssessmentSubmitRequest, db: Session = Depends(get_db)):
-    """Submit answers for a specific assessment."""
-    # Ensure the assessment belongs to the student (engine could verify this, or we just submit)
-    # The submit_assessment method in the engine will look it up by assessment_id anyway.
-    return assessment_engine.submit_assessment(db, submit_in.assessment_id, submit_in.answers)
+@router.post("/assessment/submit-answer", response_model=AssessmentTurnResponse)
+def submit_answer(req: AssessmentTurnRequest, db: Session = Depends(get_db)):
+    """Submit a student's answer and get the next question or the final evaluation."""
+    return assessment_service.submit_answer(db, req.session_id, req.student_answer)
+
+@router.get("/assessment/session/{session_id}/results", response_model=AssessmentResultResponse)
+def get_assessment_results(session_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Get the full transcript and recommended resources for a completed session."""
+    return assessment_service.get_results(db, session_id)

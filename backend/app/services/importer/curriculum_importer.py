@@ -12,6 +12,17 @@ NAMESPACE_EXAM_PREP = uuid.NAMESPACE_OID
 def get_deterministic_uuid(string_id: str) -> uuid.UUID:
     return uuid.uuid5(NAMESPACE_EXAM_PREP, str(string_id).strip().lower())
 
+def extract_str(row, col_name: str, default: str = "") -> str:
+    if col_name not in row:
+        return default
+    val = row[col_name]
+    if isinstance(val, pd.Series):
+        val = val.iloc[0]
+    if pd.isna(val):
+        return default
+    s = str(val).strip()
+    return s if s else default
+
 class CurriculumImporter:
     def __init__(self, session: Session, file_path: str):
         self.session = session
@@ -30,14 +41,22 @@ class CurriculumImporter:
         df.columns = [str(c).strip().lower() for c in df.columns]
 
         # Dynamic column resolution
-        e_id = next((c for c in df.columns if "exam" in c and "id" in c), "exam")
-        e_nm = next((c for c in df.columns if "exam" in c and "name" in c), "exam")
-        s_id = next((c for c in df.columns if "subject" in c and "id" in c), "subject")
-        s_nm = next((c for c in df.columns if "subject" in c and "name" in c), "subject")
-        t_id = next((c for c in df.columns if "topic" in c and "id" in c and "sub" not in c and "pre" not in c), "topic")
-        t_nm = next((c for c in df.columns if "topic" in c and "name" in c and "sub" not in c), "topic")
-        
-        prereq_col = next((c for c in df.columns if "prerequisite" in c), "prerequisite_id")
+        e_id = next((c for c in df.columns if "exam" in c and ("id" in c or "code" in c)), None)
+        if not e_id:
+            e_id = next((c for c in df.columns if "exam" in c), "exam")
+        e_nm = next((c for c in df.columns if "exam" in c and ("name" in c or "title" in c)), e_id)
+
+        s_id = next((c for c in df.columns if "subject" in c and ("id" in c or "code" in c)), None)
+        if not s_id:
+            s_id = next((c for c in df.columns if "subject" in c), "subject")
+        s_nm = next((c for c in df.columns if "subject" in c and ("name" in c or "title" in c)), s_id)
+
+        t_id = next((c for c in df.columns if "topic" in c and "id" in c and "sub" not in c and "pre" not in c), None)
+        if not t_id:
+            t_id = next((c for c in df.columns if "topic" in c and "sub" not in c and "pre" not in c), "topic")
+        t_nm = next((c for c in df.columns if "topic" in c and ("name" in c or "title" in c) and "sub" not in c), t_id)
+
+        prereq_col = next((c for c in df.columns if "prerequisite" in c), "prerequisite")
         diff_col = next((c for c in df.columns if "difficulty" in c), "difficulty")
         order_col = next((c for c in df.columns if "order" in c), "learning_order")
         weight_col = next((c for c in df.columns if "weightage" in c), "weightage")
@@ -51,58 +70,98 @@ class CurriculumImporter:
             return self.stats, self.errors
 
         # Process Exams
-        exams_df = df[[e_id, e_nm]].dropna(subset=[e_id]).drop_duplicates(subset=[e_id])
+        exam_cols = list(set([e_id, e_nm]))
+        exams_df = df[exam_cols].dropna(subset=[e_id]).drop_duplicates(subset=[e_id])
         for _, row in exams_df.iterrows():
-            eid = str(row[e_id])
-            duid = get_deterministic_uuid(eid)  # uuid.UUID object
-            if not self.session.query(Exam).filter_by(id=duid).first():
-                self.session.add(Exam(id=duid, code=eid, name=str(row.get(e_nm, "Unnamed")), description=f"Imported ID: {eid}"))
+            eid = extract_str(row, e_id, "GATE CSE")
+            ename = extract_str(row, e_nm, eid)
+            duid = get_deterministic_uuid(eid)
+            
+            exam = self.session.query(Exam).filter_by(id=duid).first()
+            if not exam:
+                exam = Exam(
+                    id=duid,
+                    code=eid,
+                    name=ename,
+                    description=f"Graduate Aptitude Test in Engineering ({ename})"
+                )
+                self.session.add(exam)
                 self.stats["exams"] += 1
+            else:
+                exam.code = eid
+                exam.name = ename
+                exam.description = f"Graduate Aptitude Test in Engineering ({ename})"
         self.session.commit()
 
         # Process Subjects
-        subs_df = df[[e_id, s_id, s_nm]].dropna(subset=[e_id, s_id]).drop_duplicates(subset=[s_id])
+        sub_cols = list(set([e_id, s_id, s_nm]))
+        subs_df = df[sub_cols].dropna(subset=[e_id, s_id]).drop_duplicates(subset=[s_id])
         for _, row in subs_df.iterrows():
-            eid = str(row[e_id])
-            sid = str(row[s_id])
+            eid = extract_str(row, e_id, "GATE CSE")
+            sid = extract_str(row, s_id)
+            sname = extract_str(row, s_nm, sid)
             duid_exam = get_deterministic_uuid(eid)
             duid_sub = get_deterministic_uuid(sid)
-            if not self.session.query(Subject).filter_by(id=duid_sub).first():
-                self.session.add(Subject(id=duid_sub, exam_id=duid_exam, name=str(row.get(s_nm, "Unnamed"))))
+
+            sub = self.session.query(Subject).filter_by(id=duid_sub).first()
+            if not sub:
+                sub = Subject(id=duid_sub, exam_id=duid_exam, name=sname)
+                self.session.add(sub)
                 self.stats["subjects"] += 1
+            else:
+                sub.exam_id = duid_exam
+                sub.name = sname
         self.session.commit()
 
         # Process Topics - Pass 1 (without prerequisites)
-        tops_df = df.dropna(subset=[s_id, t_id]).drop_duplicates(subset=[t_id])
+        top_cols = list(set([s_id, t_id, t_nm] + [c for c in [order_col, diff_col, weight_col, hours_col, desc_col] if c in df.columns]))
+        tops_df = df[top_cols].dropna(subset=[s_id, t_id]).drop_duplicates(subset=[t_id])
         for _, row in tops_df.iterrows():
-            sid = str(row[s_id])
-            tid = str(row[t_id])
+            sid = extract_str(row, s_id)
+            tid = extract_str(row, t_id)
+            tname = extract_str(row, t_nm, tid)
             duid_sub = get_deterministic_uuid(sid)
             duid_top = get_deterministic_uuid(tid)
             
             topic = self.session.query(Topic).filter_by(id=duid_top).first()
             if not topic:
-                topic = Topic(id=duid_top, subject_id=duid_sub, name=str(row.get(t_nm, "Unnamed")))
+                topic = Topic(id=duid_top, subject_id=duid_sub, name=tname)
                 self.session.add(topic)
                 self.stats["topics"] += 1
+            else:
+                topic.subject_id = duid_sub
+                topic.name = tname
             
             # Update generic fields
-            topic.learning_order = int(row.get(order_col, 1)) if pd.notna(row.get(order_col)) else 1
-            topic.difficulty = str(row.get(diff_col)) if pd.notna(row.get(diff_col)) else None
-            topic.weightage = str(row.get(weight_col)) if pd.notna(row.get(weight_col)) else None
-            topic.estimated_hours = float(row.get(hours_col)) if pd.notna(row.get(hours_col)) else None
-            topic.description = str(row.get(desc_col)) if pd.notna(row.get(desc_col)) else None
+            order_val = row.get(order_col)
+            if isinstance(order_val, pd.Series):
+                order_val = order_val.iloc[0]
+            topic.learning_order = int(order_val) if pd.notna(order_val) else 1
+
+            diff_val = extract_str(row, diff_col)
+            topic.difficulty = diff_val if diff_val else None
+
+            weight_val = extract_str(row, weight_col)
+            topic.weightage = weight_val if weight_val else None
+
+            hours_val = row.get(hours_col)
+            if isinstance(hours_val, pd.Series):
+                hours_val = hours_val.iloc[0]
+            topic.estimated_hours = float(hours_val) if pd.notna(hours_val) else None
+
+            desc_val = extract_str(row, desc_col)
+            topic.description = desc_val if desc_val else None
         
         self.session.commit()
 
         # Process Topics - Pass 2 (with prerequisites)
         if prereq_col in df.columns:
             for _, row in tops_df.iterrows():
-                tid = str(row[t_id])
-                prereq_val = row.get(prereq_col)
-                if pd.notna(prereq_val) and str(prereq_val).strip() != "":
+                tid = extract_str(row, t_id)
+                prereq_val = extract_str(row, prereq_col)
+                if prereq_val and prereq_val.lower() != "none":
                     duid_top = get_deterministic_uuid(tid)
-                    duid_prereq = get_deterministic_uuid(str(prereq_val))
+                    duid_prereq = get_deterministic_uuid(prereq_val)
                     
                     topic = self.session.query(Topic).filter_by(id=duid_top).first()
                     if topic:

@@ -6,6 +6,7 @@ const navItems = [
   { to: '/dashboard',       label: '🏠 Dashboard'      },
   { to: '/recommendations', label: '💡 Recommendations' },
   { to: '/study-plan',      label: '📅 Study Plan'      },
+  { to: '/assessment',      label: '🧠 Assessment'      },
   { to: '/practice',        label: '🧪 Practice'        },
   { to: '/progress',        label: '📊 Progress'        },
   { to: '/profile',         label: '👤 Profile'         },

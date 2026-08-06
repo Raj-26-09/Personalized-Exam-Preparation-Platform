@@ -4,7 +4,7 @@ import uuid
 from typing import Dict, Any
 
 from app.models.planner import StudyProgress
-from app.models.assessment import AdaptiveAssessment
+from app.models.assessment import AssessmentSession
 from app.services.planner.progress_tracker import get_overall_progress
 
 def get_analytics(db: Session, student_id: uuid.UUID):
@@ -16,42 +16,32 @@ def get_analytics(db: Session, student_id: uuid.UUID):
     avg_study_hours = (total_hours / active_days) if active_days > 0 else 0.0
     study_streak = active_days
     
-    assessments = db.query(AdaptiveAssessment)\
-        .filter(AdaptiveAssessment.student_id == student_id)\
-        .filter(AdaptiveAssessment.status == "completed")\
-        .order_by(AdaptiveAssessment.completed_at.asc())\
+    sessions = db.query(AssessmentSession)\
+        .filter(AssessmentSession.student_id == student_id)\
+        .filter(AssessmentSession.status == "completed")\
+        .order_by(AssessmentSession.completed_at.asc())\
         .all()
         
     assessment_history = []
     strongest_topics = []
     weakest_topics = []
     
-    for a in assessments:
+    for s in sessions:
         assessment_history.append({
-            "assessment_id": str(a.id),
-            "score": a.score,
-            "percentage": a.percentage,
-            "category": a.category,
-            "completed_at": a.completed_at.isoformat() if a.completed_at else None
+            "session_id": str(s.id),
+            "topic_id": str(s.topic_id),
+            "predicted_level": s.predicted_level,
+            "completed_at": s.completed_at.isoformat() if s.completed_at else None
         })
         
-    if assessments:
-        latest = assessments[-1]
-        ta = latest.topic_analysis or {}
-        strongest_topics = []
-        for x in ta.get("strengths", []):
-            try:
-                strongest_topics.append(uuid.UUID(str(x)))
-            except (ValueError, TypeError):
-                strongest_topics.append(uuid.uuid5(uuid.NAMESPACE_OID, str(x)))
+        if s.predicted_level == "Advanced":
+            strongest_topics.append(s.topic_id)
+        elif s.predicted_level == "Beginner":
+            weakest_topics.append(s.topic_id)
 
-        weakest_topics = []
-        for x in ta.get("weak_topics", []):
-            try:
-                weakest_topics.append(uuid.UUID(str(x)))
-            except (ValueError, TypeError):
-                weakest_topics.append(uuid.uuid5(uuid.NAMESPACE_OID, str(x)))
-
+    # Dedup
+    strongest_topics = list(set(strongest_topics))
+    weakest_topics = list(set(weakest_topics))
         
     overall_prog = get_overall_progress(db, student_id)
     

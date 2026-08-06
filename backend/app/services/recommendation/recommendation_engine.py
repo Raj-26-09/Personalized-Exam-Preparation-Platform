@@ -3,7 +3,7 @@ from fastapi import HTTPException
 import uuid
 
 from app.models.student import Student, StudentTopicSelection
-from app.models.assessment import AdaptiveAssessment
+from app.models.assessment import AssessmentSession
 from app.services.recommendation.roadmap_generator import generate_roadmap
 from app.services.recommendation.rules import DEFAULT_DAILY_STUDY_HOURS
 
@@ -13,25 +13,40 @@ class RecommendationEngine:
         if not student:
             raise HTTPException(status_code=404, detail="Student not found")
             
-        # Try to find a completed assessment; fall back gracefully if none
-        assessment = db.query(AdaptiveAssessment)\
-            .filter(AdaptiveAssessment.student_id == student_id)\
-            .filter(AdaptiveAssessment.status == "completed")\
-            .order_by(AdaptiveAssessment.completed_at.desc())\
-            .first()
+        # Find all completed dynamic assessment sessions for this student
+        sessions = db.query(AssessmentSession)\
+            .filter(AssessmentSession.student_id == student_id)\
+            .filter(AssessmentSession.status == "completed")\
+            .all()
             
-        topic_analysis = {}
         weak_topics = []
         strong_topics = []
-        student_category = "Beginner"
-        overall_score = 0.0
+        
+        # Aggregate evaluations across topics
+        for session in sessions:
+            topic_str = str(session.topic_id)
+            if session.predicted_level == "Beginner":
+                if topic_str not in weak_topics:
+                    weak_topics.append(topic_str)
+            elif session.predicted_level == "Advanced":
+                if topic_str not in strong_topics:
+                    strong_topics.append(topic_str)
 
-        if assessment:
-            topic_analysis = assessment.topic_analysis or {}
-            weak_topics = topic_analysis.get("weak_topics", [])
-            strong_topics = topic_analysis.get("strengths", [])
-            student_category = assessment.category or "Beginner"
-            overall_score = assessment.score or 0.0
+        # Basic scoring proxy based on strong topics vs all evaluated topics
+        overall_score = 0.0
+        if sessions:
+            overall_score = (len(strong_topics) / len(sessions)) * 100.0
+
+        # Overall student category logic based on evaluated topics
+        student_category = "Beginner"
+        if sessions:
+            if len(strong_topics) > len(weak_topics):
+                student_category = "Advanced"
+            elif len(weak_topics) > 0:
+                student_category = "Intermediate"
+            elif len(strong_topics) == 0 and len(weak_topics) == 0:
+                # If they evaluated mostly Intermediate
+                student_category = "Intermediate"
         
         selection = db.query(StudentTopicSelection).filter(StudentTopicSelection.student_id == student_id).first()
         selected_topics = []
