@@ -4,7 +4,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, ForeignKey, Float, DateTime, Integer
 from datetime import datetime
 from typing import TYPE_CHECKING
-
 from app.db.base_class import Base
 
 if TYPE_CHECKING:
@@ -35,4 +34,3 @@ class StudyProgress(Base):
 
     student: Mapped[Student] = relationship("Student")
     topic: Mapped[Topic] = relationship("Topic")
-
