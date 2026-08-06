@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Exam Preparation Platform
 
 An AI-powered exam preparation platform built to dynamically adapt to a student's baseline familiarity, curate personalized study plans, and provide insightful analytics. 
@@ -61,3 +62,7 @@ This platform demonstrates a complete end-to-end academic preparation workflow:
 ## Known Limitations & Future Scope
 - The backend uses transient memory storage schemas for demonstration purposes. Connecting a NoSQL provider (e.g. MongoDB) in `app/db` is required for persistent scale.
 - Real-world AI engines (OpenAI/Gemini) can be plugged into the assessment prediction models.
+=======
+# Personalized-Exam-Preparation-Platform
+AI-powered adaptive exam preparation platform
+>>>>>>> 1c0d0fd603f5a5288057260173666121175cd7c3
