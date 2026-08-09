@@ -1,181 +1,468 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import DotField from '../components/DotField';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Sparkles,
+  Brain,
+  Route,
+  CalendarDays,
+  TrendingUp,
+  BarChart3,
+  Code2,
+  Server,
+  Database,
+  GitBranch,
+  SlidersHorizontal,
+  Info
+} from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
+import { Card } from '../components/ui/Card';
 
-const features = [
-  {
-    icon: '🤖',
-    title: 'AI-Powered Personalisation',
-    desc: 'Our engine adapts to your strengths, weaknesses, and daily study schedule for a truly tailored plan.',
-  },
-  {
-    icon: '📊',
-    title: 'Adaptive Assessments',
-    desc: 'Take topic-wise assessments that get smarter with every answer you submit.',
-  },
-  {
-    icon: '🗺️',
-    title: 'Smart Study Roadmap',
-    desc: 'A prioritised, prerequisite-aware roadmap built from your curriculum and assessment performance.',
-  },
-  {
-    icon: '📅',
-    title: 'Daily Study Planner',
-    desc: 'Automatically scheduled sessions based on your available hours and topic complexity.',
-  },
-  {
-    icon: '📈',
-    title: 'Real-Time Progress',
-    desc: 'Track streaks, completion rates, and topic mastery on your personal analytics dashboard.',
-  },
-  {
-    icon: '📚',
-    title: 'Curated Resources',
-    desc: 'Video lectures, articles, and courses attached directly to every topic in your plan.',
-  },
-];
+// Lazy-loaded React Bits components (preloaded on near-viewport or hero mount)
+const MoltenMetal = lazy(() => import('../components/react-bits/MoltenMetal'));
+const AnimatedTimelineStep = lazy(() => import('../components/react-bits/AnimatedTimelineStep'));
+const SpotlightCard = lazy(() => import('../components/react-bits/SpotlightCard'));
 
-const exams = [
-  { name: 'GATE CS',    tag: 'Engineering',  icon: '💻', desc: 'Computer Science & IT — all core topics covered.' },
-  { name: 'GATE EC',    tag: 'Engineering',  icon: '📡', desc: 'Electronics & Communication Engineering.' },
-  { name: 'UPSC CSE',   tag: 'Civil Services',icon: '🏛️', desc: 'Prelims + Mains preparation roadmap.' },
-  { name: 'CAT',        tag: 'MBA',          icon: '📝', desc: 'Quant, VARC, and DILR structured learning.' },
-  { name: 'JEE Mains',  tag: 'Engineering',  icon: '⚗️', desc: 'Physics, Chemistry, Mathematics — concept-first.' },
-  { name: 'NEET',       tag: 'Medical',      icon: '🩺', desc: 'Biology, Physics, Chemistry for medical aspirants.' },
-];
+/**
+ * Custom hook for Near-Viewport Detection.
+ * Triggers loading when the target section approaches within the rootMargin buffer.
+ */
+function useNearViewport(rootMargin = '200px 0px') {
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const ref = useRef(null);
 
-const reasons = [
-  { icon: '🎯', title: 'Exam-Specific Content',   desc: 'Every topic, weight, and prerequisite is mapped to your target exam.' },
-  { icon: '🔄', title: 'Iterative Learning',      desc: 'Revise weak areas automatically. Our engine schedules revisits.' },
-  { icon: '⏱️', title: 'Save Preparation Time',   desc: 'Stop guessing what to study next. We tell you exactly.' },
-  { icon: '🌐', title: 'Study Anywhere',           desc: 'Fully responsive — works on phone, tablet, or desktop.' },
-];
+  useEffect(() => {
+    if (shouldLoad) return;
+    const element = ref.current;
+    if (!element) return;
+
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shouldLoad, rootMargin]);
+
+  return [ref, shouldLoad];
+}
+
+/**
+ * Lightweight Skeleton Fallback for "Core Features" (Prevents Layout Shift)
+ */
+function FeatureCardsSkeleton({ features }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {features.map((f, idx) => {
+        const Icon = f.icon;
+        return (
+          <div
+            key={idx}
+            className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 space-y-3 min-h-[150px]"
+          >
+            <div className="p-3 w-fit rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              <Icon className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">{f.title}</h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Lightweight Skeleton Fallback for "How It Works" (Prevents Layout Shift)
+ */
+function TimelineStepSkeleton({ steps }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {steps.map((step, idx) => (
+        <div
+          key={idx}
+          className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 space-y-3 min-h-[160px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{step.num}</span>
+            <div className="w-2 h-2 rounded-full bg-slate-400/60" />
+          </div>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">{step.title}</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{step.desc}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  // Viewport Observer Hooks for Lazy Preloading
+  const [featuresRef, shouldLoadFeatures] = useNearViewport('200px 0px');
+  const [howItWorksRef, shouldLoadHowItWorks] = useNearViewport('200px 0px');
+
+  // 6 Core Features Data
+  const features = [
+    {
+      icon: Route,
+      title: 'Personalized Learning Roadmap',
+      desc: 'Build a structured preparation path based on the student\'s exam, subjects, topics, and current level.'
+    },
+    {
+      icon: Sparkles,
+      title: 'Topic Recommendations',
+      desc: 'Identify relevant topics to focus on based on the student\'s preparation needs.'
+    },
+    {
+      icon: Brain,
+      title: 'Adaptive Assessment',
+      desc: 'Use topic-familiarity questions to understand the student\'s current preparation category.'
+    },
+    {
+      icon: CalendarDays,
+      title: 'Study Planner',
+      desc: 'Organize preparation into a structured study plan.'
+    },
+    {
+      icon: TrendingUp,
+      title: 'Progress Tracking',
+      desc: 'Monitor preparation progress and completed topics.'
+    },
+    {
+      icon: BarChart3,
+      title: 'Learning Analytics',
+      desc: 'Understand progress and identify areas requiring more attention.'
+    }
+  ];
+
+  // 4-Step Workflow Data
+  const steps = [
+    {
+      num: '01',
+      title: 'Choose Your Exam',
+      desc: 'Select the exam you are preparing for.'
+    },
+    {
+      num: '02',
+      title: 'Tell Us About Yourself',
+      desc: 'Provide your preparation details and select subjects and topics.'
+    },
+    {
+      num: '03',
+      title: 'Discover Your Preparation Level',
+      desc: 'Answer topic-familiarity questions to help the platform understand your current level.'
+    },
+    {
+      num: '04',
+      title: 'Get Your Personalized Plan',
+      desc: 'Receive a structured preparation path with recommendations and progress tracking.'
+    }
+  ];
+
+  // Verified Technology Stack Data (Genuinely used in project)
+  const techCategories = [
+    {
+      icon: Code2,
+      category: 'Frontend',
+      techs: ['React', 'Vite', 'Tailwind CSS', 'React Router', 'Lucide React', 'Framer Motion / React Bits']
+    },
+    {
+      icon: Server,
+      category: 'Backend',
+      techs: ['Python', 'FastAPI', 'SQLAlchemy', 'Alembic']
+    },
+    {
+      icon: Database,
+      category: 'Database & Data',
+      techs: ['PostgreSQL', 'Curriculum / Question Data']
+    },
+    {
+      icon: GitBranch,
+      category: 'Development',
+      techs: ['REST APIs', 'Git / GitHub']
+    }
+  ];
+
+  const handleScrollToHowItWorks = () => {
+    const element = document.getElementById('how-it-works');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleStartPreparation = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    navigate('/exams');
+  };
+
   return (
-    <div className="landing">
+    <>
+      {/* ── 2. HERO SECTION — Full viewport width ────────────────── */}
+      <section id="home" className="relative min-h-[calc(100vh-80px)] overflow-hidden scroll-mt-24 flex items-center">
+        {/* React Bits MoltenMetal WebGL Shader Background */}
+        <div className="absolute inset-0 w-full h-full pointer-events-auto z-0 opacity-40 dark:opacity-50 overflow-hidden rounded-3xl">
+          <Suspense fallback={null}>
+            <MoltenMetal
+              color1="#22d3ee"
+              color2="#818cf8"
+              color3="#FFFFFF"
+              speed={0.35}
+              scale={4}
+              detail={3}
+              glow={1.6}
+              coreSize={0.1}
+              swirl={1}
+              fold={-0.2}
+              blackPoint={0.05}
+              brightness={1.3}
+              colorMode="molten"
+              grain
+              grainIntensity={0.05}
+              mouseInteraction
+              mouseStrength={0.3}
+              opacity={1}
+            />
+          </Suspense>
+        </div>
 
-      {/* ── Hero section with DotField interactive canvas ─────────── */}
-      <div style={{ width: '100%', minHeight: '620px', position: 'relative', overflow: 'hidden', background: '#0F0D15' }}>
-        <DotField
-          dotRadius={2.5}
-          dotSpacing={16}
-          bulgeStrength={80}
-          glowRadius={220}
-          sparkle={false}
-          waveAmplitude={0}
-          cursorRadius={500}
-          cursorForce={0.15}
-          bulgeOnly
-          gradientFrom="rgba(192, 132, 252, 0.95)"
-          gradientTo="rgba(233, 213, 255, 0.85)"
-          glowColor="#9333EA"
-        />
+        {/* Hero Content: Centered with max-width */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex flex-col items-center text-center">
+          {/* Hero Content */}
+          <div className="max-w-3xl space-y-5">
+            <Badge variant="slate" icon={Sparkles} size="md">
+              Personalized Exam Preparation
+            </Badge>
 
-        <section className="landing__hero" style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: '6rem 2rem 5rem' }}>
-          <div className="landing__hero-content" style={{ maxWidth: '840px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-            <span className="landing__eyebrow" style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#E9D5FF', border: '1px solid rgba(168, 85, 247, 0.4)', marginBottom: '1.25rem' }}>
-              ✨ AI-Powered Learning
-            </span>
-            <h1 className="landing__hero-title" style={{ color: '#FFFFFF', textShadow: '0 2px 25px rgba(147, 51, 234, 0.4)', fontSize: '3.25rem', lineHeight: '1.2', marginBottom: '1.25rem' }}>
-              AI-Powered Exam<br />Preparation Platform
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.1]">
+              Prepare Smarter.<br />
+              <span className="text-slate-600 dark:text-slate-300">Learn What Matters.</span><br />
+              Achieve More.
             </h1>
-            <p className="landing__hero-sub" style={{ color: 'rgba(255, 255, 255, 0.85)', maxWidth: '640px', margin: '0 auto 2rem', fontSize: '1.15rem', lineHeight: '1.6' }}>
-              Personalized learning powered by AI to help you prepare smarter —
-              not harder. Adaptive assessments, smart roadmaps, and real-time
-              progress tracking built for serious exam aspirants.
+
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
+              Exam Preparation Platform helps students prepare for competitive exams through personalized learning paths, topic recommendations, structured study planning, and progress tracking based on their current preparation level.
             </p>
-            <div className="landing__hero-actions" style={{ display: 'flex', justifyContent: 'center', gap: '1rem', width: '100%', marginBottom: '3rem' }}>
-              <Link to="/register" className="btn btn-primary landing__hero-cta" style={{ boxShadow: '0 4px 25px rgba(168, 85, 247, 0.5)', padding: '0.85rem 2rem', fontSize: '1.05rem' }}>
-                Get Started →
-              </Link>
-              <Link to="/exams" className="btn btn-outline landing__hero-cta" style={{ color: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.3)', background: 'rgba(255, 255, 255, 0.08)', padding: '0.85rem 2rem', fontSize: '1.05rem' }}>
-                Explore Exams
-              </Link>
-            </div>
-            <div className="landing__hero-stats" style={{ display: 'flex', justifyContent: 'center', gap: '3rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '2rem', width: '100%', maxWidth: '600px' }}>
-              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>10+</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Exams Supported</span></div>
-              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>500+</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Curated Topics</span></div>
-              <div className="landing__stat"><strong style={{ color: '#FFFFFF', fontSize: '1.75rem' }}>AI</strong><span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '0.9rem' }}>Adaptive Engine</span></div>
-            </div>
-          </div>
-        </section>
-      </div>
 
-      {/* ── Features ─────────────────────────────────────── */}
-      <section className="landing__section landing__section--alt">
-        <div className="landing__section-inner">
-          <div className="landing__section-header">
-            <h2>Everything You Need to Crack Your Exam</h2>
-            <p>One platform — adaptive AI, structured curriculum, and daily planning.</p>
-          </div>
-          <div className="landing__feature-grid">
-            {features.map(f => (
-              <div key={f.title} className="landing__feature-card card">
-                <div className="landing__feature-icon">{f.icon}</div>
-                <h3>{f.title}</h3>
-                <p>{f.desc}</p>
-              </div>
-            ))}
+            <div className="flex flex-row items-center justify-center gap-4 pt-1">
+              <Button
+                variant="primary"
+                size="lg"
+                icon={ArrowRight}
+                iconPosition="right"
+                onClick={handleStartPreparation}
+              >
+                Start Preparing
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleScrollToHowItWorks}
+              >
+                How It Works
+              </Button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Supported Exams ──────────────────────────────── */}
-      <section className="landing__section" id="exams">
-        <div className="landing__section-inner">
-          <div className="landing__section-header">
-            <h2>Supported Exams</h2>
-            <p>Choose your exam and let us build a roadmap tailored just for you.</p>
-          </div>
-          <div className="landing__exam-grid">
-            {exams.map(e => (
-              <div key={e.name} className="landing__exam-card card">
-                <div className="landing__exam-icon">{e.icon}</div>
-                <span className="badge badge-primary">{e.tag}</span>
-                <h3>{e.name}</h3>
-                <p>{e.desc}</p>
-                <Link to="/register" className="btn btn-outline" style={{ marginTop: 'auto' }}>
-                  Start Prep →
-                </Link>
-              </div>
-            ))}
-          </div>
+      {/* Remaining sections: contained in max-w-7xl */}
+      <div className="relative space-y-24 sm:space-y-32 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+      {/* ── 3. CORE FEATURES SECTION ──────────────────────────────── */}
+      <section ref={featuresRef} id="features" className="space-y-12 scroll-mt-24 relative z-10 min-h-[360px]">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <Badge variant="slate" size="md">PLATFORM CAPABILITIES</Badge>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Everything You Need for Structured Exam Preparation
+          </h2>
+          <p className="text-slate-600 dark:text-slate-400 text-base">
+            Essential capabilities designed to guide your preparation from diagnosis to exam day.
+          </p>
         </div>
+
+        {/* Viewport Detection + React.lazy + Suspense */}
+        {shouldLoadFeatures ? (
+          <Suspense fallback={<FeatureCardsSkeleton features={features} />}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {features.map((f, idx) => {
+                const Icon = f.icon;
+                return (
+                  <SpotlightCard key={idx} className="space-y-3">
+                    <div className="p-3 w-fit rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{f.title}</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
+                  </SpotlightCard>
+                );
+              })}
+            </div>
+          </Suspense>
+        ) : (
+          <FeatureCardsSkeleton features={features} />
+        )}
       </section>
 
-      {/* ── Why Us ───────────────────────────────────────── */}
-      <section className="landing__section landing__section--alt">
-        <div className="landing__section-inner">
-          <div className="landing__section-header">
-            <h2>Why Choose ExamPrep AI?</h2>
-            <p>Built by exam experts and powered by intelligent automation.</p>
+      <hr className="border-t border-slate-200 dark:border-white/10" />
+
+      {/* ── 4. HOW IT WORKS SECTION ────────────────────────────────── */}
+      <section ref={howItWorksRef} id="how-it-works" className="space-y-12 scroll-mt-24 relative z-10 min-h-[300px]">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <Badge variant="slate" size="md">WORKFLOW</Badge>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            How It Works
+          </h2>
+          <p className="text-slate-600 dark:text-slate-400 text-base">
+            Four simple steps to turn your target exam into a structured, achievable study plan.
+          </p>
+        </div>
+
+        {/* Viewport Detection + React.lazy + Suspense */}
+        {shouldLoadHowItWorks ? (
+          <Suspense fallback={<TimelineStepSkeleton steps={steps} />}>
+            <AnimatedTimelineStep steps={steps} />
+          </Suspense>
+        ) : (
+          <TimelineStepSkeleton steps={steps} />
+        )}
+      </section>
+
+      <hr className="border-t border-slate-200 dark:border-white/10" />
+
+      {/* ── 5. ABOUT THE PLATFORM SECTION ─────────────────────────── */}
+      <section id="about" className="space-y-14 scroll-mt-24 relative z-10">
+
+        {/* Header */}
+        <div className="text-center space-y-4 max-w-3xl mx-auto">
+          <Badge variant="slate" icon={Info} size="md">ABOUT THE PLATFORM</Badge>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            About Exam Preparation Platform
+          </h2>
+          <p className="text-slate-600 dark:text-slate-400 text-base leading-relaxed">
+            Exam Preparation Platform is a personalized learning platform designed to help students prepare for competitive exams in a more structured and focused way. Instead of following the same preparation path as everyone else, students begin by selecting their target exam and providing information about their preparation. The platform uses their selected subjects, topics, and familiarity with concepts to understand where they should begin.
+          </p>
+        </div>
+
+        {/* 3 highlight cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+              <SlidersHorizontal className="w-5 h-5 text-slate-700 dark:text-slate-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Tailored to You</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              No generic study plans. Your preparation path is built around your exam, your subjects, and your current level — not a template.
+            </p>
           </div>
-          <div className="landing__reasons-grid">
-            {reasons.map(r => (
-              <div key={r.title} className="landing__reason">
-                <div className="landing__reason-icon">{r.icon}</div>
-                <div>
-                  <h4>{r.title}</h4>
-                  <p>{r.desc}</p>
+
+          <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-black dark:bg-white space-y-3 text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-white/10 dark:bg-black/10 flex items-center justify-center">
+              <Route className="w-5 h-5 text-white dark:text-black" />
+            </div>
+            <h3 className="text-lg font-bold text-white dark:text-black">Structured Roadmap</h3>
+            <p className="text-sm text-slate-300 dark:text-slate-700 leading-relaxed">
+              Get a clear, step-by-step study roadmap with topic recommendations, priority sequencing, and a realistic daily study plan.
+            </p>
+          </div>
+
+          <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-slate-700 dark:text-slate-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Track Your Progress</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Continuously monitor how far you've come, what's been completed, and which areas still need your attention — all in one view.
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom quote */}
+        <p className="text-center text-base font-semibold text-slate-900 dark:text-white max-w-2xl mx-auto border-t border-slate-200 dark:border-slate-800 pt-8">
+          "Help students spend their preparation time on what matters most, follow a structured roadmap, and continuously track their progress."
+        </p>
+
+      </section>
+
+      <hr className="border-t border-slate-200 dark:border-white/10" />
+
+      {/* ── 6. TECHNOLOGY STACK SECTION ───────────────────────────── */}
+      <section id="technology" className="space-y-12 relative z-10 scroll-mt-24">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <Badge variant="slate" size="md">ENGINEERING</Badge>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Built With Modern Technology
+          </h2>
+          <p className="text-slate-600 dark:text-slate-400 text-base">
+            The platform combines a modern frontend, high-performance backend services, structured data management, and reusable components to provide a reliable preparation experience.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {techCategories.map((cat, idx) => {
+            const Icon = cat.icon;
+            return (
+              <Card key={idx} className="p-6 space-y-4 border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{cat.category}</h3>
                 </div>
-              </div>
-            ))}
-          </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {cat.techs.map((tech, tIdx) => (
+                    <span
+                      key={tIdx}
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
-      {/* ── CTA Banner ───────────────────────────────────── */}
-      <section className="landing__cta-banner">
-        <div className="landing__section-inner">
-          <h2>Ready to Study Smarter?</h2>
-          <p>Join thousands of aspirants already using AI-powered preparation.</p>
-          <Link to="/register" className="btn btn-primary landing__hero-cta">
-            Create Free Account →
-          </Link>
+      <hr className="border-t border-slate-200 dark:border-white/10" />
+
+      {/* ── 7. FINAL CTA SECTION ───────────────────────────────────── */}
+      <section className="relative z-10 bg-black dark:bg-slate-900 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-xl border border-slate-800">
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight max-w-2xl mx-auto">
+          Ready to Start Your Preparation?
+        </h2>
+        <p className="text-slate-400 max-w-xl mx-auto text-base sm:text-lg">
+          Choose your exam and start building a preparation path designed around your current level.
+        </p>
+        <div className="pt-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={ArrowRight}
+            iconPosition="right"
+            onClick={handleStartPreparation}
+            className="bg-white text-black hover:bg-slate-100 shadow-xl border-none font-bold"
+          >
+            Start Preparing
+          </Button>
         </div>
       </section>
 
     </div>
+    </>
   );
 }

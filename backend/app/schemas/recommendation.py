@@ -14,6 +14,15 @@ class StudyPlanItem(BaseModel):
     estimated_hours: float
     resources: ResourceURLs
 
+class RecommendedTopic(BaseModel):
+    topic_id: uuid.UUID
+    topic_name: str
+    subject_name: str
+    priority_score: float
+    reason: str
+    estimated_hours: float
+    prerequisite_name: Optional[str] = None
+
 class RecommendationResponse(BaseModel):
     student_category: str
     overall_score: float
@@ -22,3 +31,4 @@ class RecommendationResponse(BaseModel):
     revision_topics: List[str]
     strong_topics: List[str]
     weak_topics: List[str]
+

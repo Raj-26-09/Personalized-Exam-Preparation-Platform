@@ -49,3 +49,8 @@ def get_resources_for_topic(topic_id: uuid.UUID, db: Session = Depends(get_db)):
 def get_resource(resource_id: uuid.UUID, db: Session = Depends(get_db)):
     """Retrieve a specific resource by ID."""
     return curriculum_service.get_resource(db, resource_id)
+
+@router.get("/resources", response_model=List[ResourceResponse])
+def get_all_resources(limit: int = 100, db: Session = Depends(get_db)):
+    """Retrieve all Excel-seeded resources from PostgreSQL."""
+    return curriculum_service.get_all_resources(db, limit=limit)

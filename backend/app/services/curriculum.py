@@ -46,3 +46,6 @@ class CurriculumService:
         if not resource:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
         return resource
+
+    def get_all_resources(self, db: Session, limit: int = 100):
+        return db.query(Resource).limit(limit).all()

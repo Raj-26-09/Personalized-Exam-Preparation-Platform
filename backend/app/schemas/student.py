@@ -32,7 +32,7 @@ class StudentAssessmentCreate(StudentAssessmentBase):
 class StudentAssessmentResponse(StudentAssessmentBase):
     id: uuid.UUID
     student_id: uuid.UUID
-    assessment_date: datetime
+    assessment_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)

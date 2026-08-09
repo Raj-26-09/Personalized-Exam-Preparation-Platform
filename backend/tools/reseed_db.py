@@ -4,7 +4,7 @@ import sys
 # Add parent directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.models.exam import Exam
 from app.models.subject import Subject
 from app.models.topic import Topic
@@ -14,6 +14,9 @@ def reseed_database():
     print("=" * 60)
     print("CLEANING MALFORMED EXAMS & RE-SEEDING DATABASE")
     print("=" * 60)
+
+    from app.db.base import Base
+    Base.metadata.create_all(bind=engine)
 
     db = SessionLocal()
     try:
@@ -32,7 +35,8 @@ def reseed_database():
             db.commit()
 
         # Run Curriculum Importer & Resource Importer
-        manager = ImportManager(data_dir="data/excel")
+        data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data/excel"))
+        manager = ImportManager(data_dir=data_path)
         report = manager.run_all()
         print("\n[IMPORT REPORT]")
         print(report)
@@ -48,6 +52,34 @@ def reseed_database():
             for s in subs:
                 t_count = db.query(Topic).filter(Topic.subject_id == s.id).count()
                 print(f"      Subject: '{s.name}' | Topics Count={t_count}")
+
+        # Ensure Seed Demo Student exists
+        from app.models.student import Student
+        from app.core.security import hash_password
+
+        demo_user = db.query(Student).filter(Student.email == "demo@example.com").first()
+        if not demo_user:
+            demo_user = Student(
+                full_name="Demo Student",
+                email="demo@example.com",
+                hashed_password=hash_password("demo123"),
+                college_name="Demo College",
+                degree="B.Tech CSE",
+                graduation_year=2027,
+                selected_exam="GATE CSE 2026"
+            )
+            db.add(demo_user)
+            db.commit()
+            print("\n[SEED] Created demo student: demo@example.com / demo123")
+        else:
+            demo_user.full_name = "Demo Student"
+            demo_user.college_name = "Demo College"
+            demo_user.degree = "B.Tech CSE"
+            demo_user.graduation_year = 2027
+            demo_user.selected_exam = "GATE CSE 2026"
+            demo_user.hashed_password = hash_password("demo123")
+            db.commit()
+            print("\n[SEED] Updated demo student password: demo@example.com / demo123")
 
         print("=" * 60)
         print("DATABASE RE-SEEDING & CLEANUP COMPLETE!")

@@ -19,7 +19,7 @@ export default function AuthCard({ title, subtitle, children, footer }) {
       {/* ── Left: Illustration Panel ─────────────────────── */}
       <div className="auth-split__left">
         <div className="auth-split__left-content">
-          <div className="auth-split__brand">🎓 ExamPrep AI</div>
+          <div className="auth-split__brand">🎓 Exam Preparation Platform</div>
           <img
             src={authIllustration}
             alt="Student studying with AI"

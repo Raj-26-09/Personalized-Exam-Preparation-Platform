@@ -9,7 +9,6 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import sqlite
 
 # revision identifiers, used by Alembic.
 revision: str = 'd006fac11340'
@@ -61,11 +60,11 @@ def downgrade() -> None:
     sa.Column('student_id', sa.CHAR(length=32), nullable=False),
     sa.Column('status', sa.VARCHAR(length=50), nullable=False),
     sa.Column('completed_at', sa.DATETIME(), nullable=True),
-    sa.Column('selected_question_ids', sqlite.JSON(), nullable=False),
+    sa.Column('selected_question_ids', sa.JSON(), nullable=False),
     sa.Column('score', sa.FLOAT(), nullable=True),
     sa.Column('percentage', sa.FLOAT(), nullable=True),
     sa.Column('category', sa.VARCHAR(length=100), nullable=True),
-    sa.Column('topic_analysis', sqlite.JSON(), nullable=True),
+    sa.Column('topic_analysis', sa.JSON(), nullable=True),
     sa.Column('id', sa.CHAR(length=32), nullable=False),
     sa.Column('created_at', sa.DATETIME(), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
     sa.Column('updated_at', sa.DATETIME(), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),

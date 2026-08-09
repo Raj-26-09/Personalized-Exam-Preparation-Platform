@@ -7,6 +7,7 @@ from app.models.question import Question
 from app.models.student import Student, StudentAssessment, StudentTopicSelection
 from app.models.assessment import AssessmentSession, AssessmentMessage
 from app.models.planner import StudySession, StudyProgress
+from app.models.practice import PracticeAttempt
 
 __all__ = [
     "Base",
@@ -22,4 +23,6 @@ __all__ = [
     "AssessmentMessage",
     "StudySession",
     "StudyProgress",
+    "PracticeAttempt",
 ]
+

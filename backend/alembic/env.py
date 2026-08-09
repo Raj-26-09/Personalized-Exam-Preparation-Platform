@@ -25,7 +25,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 def get_url():
-    return os.getenv("DATABASE_URL", "sqlite:///./sql_app.db")
+    return os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/exam_prep_db")
 
 def run_migrations_offline() -> None:
     url = get_url()

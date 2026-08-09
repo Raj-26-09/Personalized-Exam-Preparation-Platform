@@ -1,135 +1,137 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { curriculumService } from '../services/api';
 import { useStudent } from '../context/StudentContext';
-import '../styles/index.css'; // Assuming styles are added here or inline
+import { GraduationCap, CheckCircle2, ArrowRight, BookOpen, Layers, Sparkles, Lock } from 'lucide-react';
+import { Card } from '../components/ui/Card';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 
 export default function ExamSelection() {
   const navigate = useNavigate();
-  const { selectedExam, setSelectedExam } = useStudent();
-  
-  const [exams, setExams] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { setSelectedExam, addToast } = useStudent();
+  const [selectedId, setSelectedId] = useState('gate_cse');
 
-  const fetchExams = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await curriculumService.getExams();
-      setExams(data);
-    } catch (err) {
-      setError(err.message || 'Failed to load exams.');
-    } finally {
-      setLoading(false);
+  const exams = [
+    {
+      id: 'gate_cse',
+      title: 'GATE CSE 2026',
+      subtitle: 'Computer Science & Information Technology',
+      category: 'Graduation / Competitive Exam',
+      subjectsCount: 11,
+      topicsCount: 75,
+      difficulty: 'Hard',
+      available: true,
+      description: 'Comprehensive preparation path covering OS, DBMS, Networks, Data Structures, Algorithms, Theory of Computation, Compilers, Math, and COA.'
+    },
+    {
+      id: 'gate_da',
+      title: 'GATE Data Science & AI 2026',
+      subtitle: 'Data Science & Artificial Intelligence',
+      category: 'Graduation / Competitive Exam',
+      subjectsCount: 8,
+      topicsCount: 50,
+      difficulty: 'Hard',
+      available: false,
+      description: 'Probability, Machine Learning, Python, Linear Algebra, AI Algorithms, and DBMS.'
     }
-  };
-
-  useEffect(() => {
-    fetchExams();
-  }, []);
-
-  const handleSelect = (exam) => {
-    setSelectedExam(exam);
-  };
+  ];
 
   const handleContinue = () => {
-    if (selectedExam) {
-      navigate('/onboarding');
+    const exam = exams.find(e => e.id === selectedId);
+    if (!exam || !exam.available) {
+      addToast('Selected exam is not available yet', 'warning');
+      return;
     }
+    setSelectedExam(exam);
+    addToast('Exam path set to GATE CSE 2026!', 'success');
+    navigate('/onboarding');
   };
 
   return (
-    <div className="exam-selection-page page-container" style={{ maxWidth: 1000, margin: '3rem auto', padding: '0 1.5rem' }}>
-      <header className="page-header text-center" style={{ marginBottom: '3rem' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '1rem', color: 'var(--text-main)' }}>Choose Your Path</h1>
-        <p className="text-muted" style={{ fontSize: '1.1rem', maxWidth: 600, margin: '0 auto' }}>
-          Select the exam you are preparing for. Our AI will build a personalized curriculum and roadmap tailored just for you.
+    <div className="py-12 px-4 max-w-4xl mx-auto space-y-8">
+      <div className="text-center space-y-3">
+        <Badge variant="blue" icon={Sparkles} size="md">PATH SELECTION</Badge>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          Choose Your Path
+        </h1>
+        <p className="text-slate-600 dark:text-slate-400 text-sm max-w-md mx-auto">
+          Select the examination you're preparing for to customize your diagnostic assessment and roadmap.
         </p>
-      </header>
+      </div>
 
-      {/* States */}
-      {loading ? (
-        <div className="exam-grid">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="exam-card skeleton-card">
-              <div className="skeleton skeleton-title"></div>
-              <div className="skeleton skeleton-text"></div>
-              <div className="skeleton skeleton-text short"></div>
-              <div className="skeleton skeleton-button"></div>
-            </div>
-          ))}
-        </div>
-      ) : error ? (
-        <div className="state-container error-state text-center">
-          <div className="state-icon">⚠️</div>
-          <h2>Oops! Something went wrong.</h2>
-          <p className="text-muted mb-4">{error}</p>
-          <button className="btn btn-primary" onClick={fetchExams}>
-            Retry
-          </button>
-        </div>
-      ) : exams.length === 0 ? (
-        <div className="state-container empty-state text-center">
-          <div className="state-icon" style={{ fontSize: '4rem', marginBottom: '1rem' }}>📭</div>
-          <h2>No Exams Available</h2>
-          <p className="text-muted">We couldn't find any exams in the system right now. Please check back later.</p>
-        </div>
-      ) : (
-        <div className="exam-grid">
-          {exams.map((exam) => {
-            const eId = exam.exam_id || exam.id;
-            const currentSelectedId = selectedExam?.exam_id || selectedExam?.id;
-            const isSelected = currentSelectedId === eId;
-            return (
-              <div 
-                key={eId} 
-                className={`exam-card ${isSelected ? 'selected' : ''}`}
-                onClick={() => handleSelect({ ...exam, exam_id: eId })}
-              >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {exams.map(exam => {
+          const isSelected = selectedId === exam.id;
+          return (
+            <Card
+              key={exam.id}
+              onClick={() => exam.available && setSelectedId(exam.id)}
+              className={`relative cursor-pointer transition-all duration-200 border-2 p-6 flex flex-col justify-between space-y-6 ${
+                isSelected
+                  ? 'border-blue-600 dark:border-blue-500 bg-blue-50/20 dark:bg-blue-950/20 shadow-xl ring-2 ring-blue-500/20'
+                  : 'border-slate-200 dark:border-slate-800 opacity-80 hover:opacity-100'
+              } ${!exam.available ? 'cursor-not-allowed opacity-60' : ''}`}
+            >
+              {!exam.available && (
+                <span className="absolute top-4 right-4 text-xs font-semibold text-slate-500 flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
+                  <Lock className="w-3 h-3" /> Coming Soon
+                </span>
+              )}
 
-                {isSelected && <div className="exam-card-badge">Selected</div>}
-                
-                <h3 className="exam-card-title">{exam.name}</h3>
-                <p className="exam-card-desc">{exam.description || 'Comprehensive preparation curriculum.'}</p>
-                
-                <div className="exam-card-meta">
-                  <span className="meta-item">
-                    📚 {exam.subjects_count || exam.subjects?.length || 0} Subjects
-                  </span>
-                  <span className="meta-item">
-                    ⚡ {exam.difficulty_level || 'Adaptive'}
-                  </span>
+              {isSelected && (
+                <div className="absolute top-4 right-4 text-blue-600 dark:text-blue-400">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
-                
-                <button 
-                  className={`btn ${isSelected ? 'btn-primary' : 'btn-outline'} w-100 mt-3`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSelect(exam);
-                  }}
-                >
-                  {isSelected ? 'Selected' : 'Select Exam'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              )}
 
-      {/* Footer Action */}
-      {!loading && !error && exams.length > 0 && (
-        <div className="exam-selection-footer text-center mt-5 pt-4 border-top">
-          <button 
-            className="btn btn-primary btn-lg" 
-            onClick={handleContinue} 
-            disabled={!selectedExam}
-            style={{ padding: '0.75rem 3rem', fontSize: '1.1rem' }}
-          >
-            Continue to Onboarding →
-          </button>
-        </div>
-      )}
+              <div className="space-y-3">
+                <Badge variant={exam.available ? "blue" : "slate"}>{exam.category}</Badge>
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-blue-600 text-white rounded-xl">
+                    <GraduationCap className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{exam.title}</h3>
+                    <p className="text-xs text-slate-500">{exam.subtitle}</p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-2">
+                  {exam.description}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <span className="text-[10px] text-slate-400 block font-medium">SUBJECTS</span>
+                  <strong className="text-slate-900 dark:text-white font-bold">{exam.subjectsCount} Core</strong>
+                </div>
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <span className="text-[10px] text-slate-400 block font-medium">TOPICS</span>
+                  <strong className="text-slate-900 dark:text-white font-bold">{exam.topicsCount}+ Topics</strong>
+                </div>
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <span className="text-[10px] text-slate-400 block font-medium">DIFFICULTY</span>
+                  <strong className="text-amber-600 dark:text-amber-400 font-bold">{exam.difficulty}</strong>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="flex justify-center pt-4">
+        <Button
+          variant="primary"
+          size="lg"
+          icon={ArrowRight}
+          iconPosition="right"
+          onClick={handleContinue}
+          className="px-10"
+        >
+          Continue to Assessment
+        </Button>
+      </div>
     </div>
   );
 }

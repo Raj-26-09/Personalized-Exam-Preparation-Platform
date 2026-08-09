@@ -1,18 +1,18 @@
 {
     "curriculum": {
         "stats": {
-            "exams": 1,
-            "subjects": 11,
-            "topics": 78,
+            "exams": 0,
+            "subjects": 0,
+            "topics": 0,
             "skipped": 0
         },
         "errors": []
     },
     "resources": {
         "stats": {
-            "resources": 546,
+            "resources": 0,
             "skipped": 0,
-            "updated": 0
+            "updated": 546
         },
         "errors": []
     }

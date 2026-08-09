@@ -3,7 +3,14 @@ uvicorn
 pandas
 openpyxl
 pydantic
+pydantic-settings
 python-dotenv
 sqlalchemy
 psycopg2-binary
 alembic
+passlib[bcrypt]
+bcrypt
+pyjwt
+pytest
+httpx
+
