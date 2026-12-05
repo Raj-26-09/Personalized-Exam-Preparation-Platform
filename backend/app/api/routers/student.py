@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import Optional
 import uuid
@@ -13,6 +13,7 @@ from app.schemas.student import (
 )
 from app.models.student import Student
 from app.services.student import StudentService
+from app.services.cloudinary_service import cloudinary_service
 
 router = APIRouter(tags=["Students"])
 student_service = StudentService()
@@ -20,6 +21,7 @@ student_service = StudentService()
 class UpdateStudentProfileRequest(BaseModel):
     full_name: Optional[str] = None
     email: Optional[str] = None
+    profile_picture: Optional[str] = None
     college_name: Optional[str] = None
     degree: Optional[str] = None
     graduation_year: Optional[int] = None
@@ -48,6 +50,8 @@ def update_current_student_info(
         current_user.full_name = req.full_name
     if req.email is not None:
         current_user.email = req.email
+    if req.profile_picture is not None:
+        current_user.profile_picture = req.profile_picture
     if req.college_name is not None:
         current_user.college_name = req.college_name
     if req.degree is not None:
@@ -57,6 +61,73 @@ def update_current_student_info(
     if req.selected_exam is not None:
         current_user.selected_exam = req.selected_exam
 
+    db.commit()
+    db.refresh(current_user)
+    return StudentResponse.model_validate(current_user)
+
+@router.post("/students/me/avatar", response_model=StudentResponse)
+async def upload_student_avatar(
+    file: UploadFile = File(...),
+    current_user: Student = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Upload and set student's profile picture using Cloudinary."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid file format. Please upload an image file (JPG, PNG, WEBP, GIF)."
+        )
+
+    # 5 MB maximum size check
+    max_bytes = 5 * 1024 * 1024
+    content = await file.read()
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File size exceeds the 5MB limit."
+        )
+
+    if not cloudinary_service.is_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Cloudinary service is not configured on the server."
+        )
+
+    try:
+        public_id = f"student_avatar_{current_user.id}"
+        upload_result = cloudinary_service.upload_image(
+            file=content,
+            folder="avatars",
+            public_id=public_id,
+            overwrite=True
+        )
+        current_user.profile_picture = upload_result["url"]
+        db.commit()
+        db.refresh(current_user)
+        return StudentResponse.model_validate(current_user)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to upload image to Cloudinary: {str(e)}"
+        )
+
+@router.delete("/students/me/avatar", response_model=StudentResponse)
+def remove_student_avatar(
+    current_user: Student = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Remove student's custom profile avatar and reset to default."""
+    if current_user.profile_picture:
+        try:
+            cloudinary_service.delete_asset(
+                f"exam_prep_platform/avatars/student_avatar_{current_user.id}",
+                resource_type="image"
+            )
+        except Exception:
+            pass  # Best effort cleanup
+
+    current_user.profile_picture = None
     db.commit()
     db.refresh(current_user)
     return StudentResponse.model_validate(current_user)

@@ -189,7 +189,12 @@ function TypingIndicator() {
 export default function Assessment() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { student, onboardingData } = useStudent();
+  const { student, isAuthenticated, onboardingData } = useStudent();
+
+  // If user hasn't logged in or created an account, redirect to signup/register
+  if (!isAuthenticated && !student) {
+    return <Navigate to="/register" state={{ redirectTo: '/assessment' }} replace />;
+  }
 
   // Topic info can come from router state (from TopicPicker) OR from onboarding
   const routerTopic = location.state?.topic;

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 
 from sqlalchemy.orm import Session
-from app.database.session import SessionLocal
+from app.db.session import SessionLocal
 from app.services.importer.curriculum_importer import CurriculumImporter
 from app.services.importer.resource_importer import ResourceImporter
 

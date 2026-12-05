@@ -4,15 +4,14 @@ import { useStudent } from '../context/StudentContext';
 
 export default function Category() {
   const location = useLocation();
-  const { student, onboardingData, assessmentResponses } = useStudent();
+  const { student, onboardingData, assessmentResponses, prepCategory } = useStudent();
   
-  const result = location.state?.result;
+  const result = location.state?.result || {
+    category: prepCategory || 'INTERMEDIATE',
+    label: `${prepCategory || 'Intermediate'} Prep Path`,
+    description: 'Calculated baseline prep path based on student context and curriculum topics.'
+  };
   const selectedTopics = onboardingData?.selectedTopics || [];
-
-  // If no result or student, redirect to onboarding or exams
-  if (!student || !result) {
-    return <Navigate to="/exams" replace />;
-  }
 
   // Derive insights from the detailed assessment responses stored in Context
   const { 
@@ -25,15 +24,16 @@ export default function Category() {
     const weak = [];
     let totalConf = 0;
     
-    selectedTopics.forEach(topic => {
-      const resp = assessmentResponses[topic.topic_id || topic.id];
+    selectedTopics.forEach((topic) => {
+      const topicId = typeof topic === 'object' ? (topic.topic_id || topic.id) : topic;
+      const topicName = typeof topic === 'object' ? (topic.name || topic.title) : String(topic);
+      const resp = assessmentResponses?.[topicId];
       if (resp) {
         totalConf += resp.confidence || 3;
-        if (resp.confidence >= 4) confident.push(topic.name);
-        else if (resp.confidence <= 2 || resp.difficultConcepts?.length > 0) weak.push(topic.name);
+        if (resp.confidence >= 4) confident.push(topicName);
+        else if (resp.confidence <= 2 || resp.difficultConcepts?.length > 0) weak.push(topicName);
       }
     });
-
 
     const avg = selectedTopics.length > 0 ? (totalConf / selectedTopics.length).toFixed(1) : 0;
     
@@ -43,8 +43,14 @@ export default function Category() {
     else if (numAvg <= 2) pace = 'Foundational (Take your time with concepts)';
 
     // If both arrays end up empty due to edge cases, push fallback based on confidence
-    if (confident.length === 0 && numAvg >= 3 && selectedTopics[0]) confident.push(selectedTopics[0].name);
-    if (weak.length === 0 && numAvg < 4 && selectedTopics[selectedTopics.length - 1]) weak.push(selectedTopics[selectedTopics.length - 1].name);
+    if (confident.length === 0 && numAvg >= 3 && selectedTopics[0]) {
+      const first = selectedTopics[0];
+      confident.push(typeof first === 'object' ? (first.name || first.title) : String(first));
+    }
+    if (weak.length === 0 && numAvg < 4 && selectedTopics[selectedTopics.length - 1]) {
+      const last = selectedTopics[selectedTopics.length - 1];
+      weak.push(typeof last === 'object' ? (last.name || last.title) : String(last));
+    }
 
     return { confidentTopics: confident, weakTopics: weak, avgConfidence: avg, suggestedPace: pace };
   }, [selectedTopics, assessmentResponses]);

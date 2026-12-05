@@ -65,3 +65,14 @@ def get_current_user_or_demo(
     if demo:
         return demo
     return db.query(Student).first()
+
+def get_current_admin(
+    current_user: Student = Depends(get_current_user),
+) -> Student:
+    """Verify that current authenticated user has administrative privileges."""
+    if getattr(current_user, "role", "student") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Admin access required",
+        )
+    return current_user

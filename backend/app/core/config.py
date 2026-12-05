@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     algorithm: str = Field(default="HS256")
     access_token_expire_minutes: int = Field(default=1440)
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
+    google_client_id: str | None = Field(default=None)
+    gemini_api_key: str | None = Field(default=None)
+    cloudinary_url: str | None = Field(default=None)
+    cloudinary_cloud_name: str | None = Field(default=None)
+    cloudinary_api_key: str | None = Field(default=None)
+    cloudinary_api_secret: str | None = Field(default=None)
     
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),

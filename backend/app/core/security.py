@@ -29,8 +29,13 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     expected = hash_password(plain_password)
     return hmac.compare_digest(expected, hashed_password)
 
-def create_access_token(subject: str | Any, expires_delta: Optional[timedelta] = None) -> str:
-    """Create a signed JWT bearer access token."""
+def create_access_token(
+    subject: str | Any,
+    role: Optional[str] = None,
+    expires_delta: Optional[timedelta] = None,
+    claims: Optional[dict] = None
+) -> str:
+    """Create a signed JWT bearer access token with role and optional claims."""
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
@@ -38,6 +43,10 @@ def create_access_token(subject: str | Any, expires_delta: Optional[timedelta] =
     
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {"sub": str(subject), "exp": int(expire.timestamp())}
+    if role:
+        payload["role"] = role
+    if claims:
+        payload.update(claims)
 
     def b64url(data: bytes) -> str:
         return base64.urlsafe_b64encode(data).decode('utf-8').rstrip('=')

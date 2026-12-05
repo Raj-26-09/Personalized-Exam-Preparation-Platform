@@ -44,13 +44,18 @@ class TopicResponse(CurriculumBase):
 
 class ResourceResponse(BaseModel):
     id: uuid.UUID
-    topic_id: uuid.UUID
+    topic_id: Optional[uuid.UUID] = None
+    exam_id: Optional[uuid.UUID] = None
     level: Optional[str] = None
     resource_name: str
     platform: Optional[str] = None
     resource_type: Optional[str] = None
     url: Optional[str] = None
     recommendation_priority: Optional[int] = None
+    year: Optional[int] = None
+    file_name: Optional[str] = None
+    file_size: Optional[str] = None
+    is_active: Optional[bool] = True
     created_at: datetime
     updated_at: datetime
     

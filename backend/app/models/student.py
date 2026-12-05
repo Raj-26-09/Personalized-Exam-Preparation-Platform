@@ -13,10 +13,13 @@ class Student(Base):
     full_name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_id: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    profile_picture: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     college_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     degree: Mapped[str | None] = mapped_column(String(255), nullable=True)
     graduation_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     selected_exam: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    role: Mapped[str] = mapped_column(String(50), default="student", server_default="student", nullable=False, index=True)
 
     assessments: Mapped[List[StudentAssessment]] = relationship(
         "StudentAssessment", back_populates="student", cascade="all, delete-orphan"

@@ -8,6 +8,7 @@ from app.models.student import Student, StudentAssessment, StudentTopicSelection
 from app.models.assessment import AssessmentSession, AssessmentMessage
 from app.models.planner import StudySession, StudyProgress
 from app.models.practice import PracticeAttempt
+from app.models.audit_log import AdminAuditLog
 
 __all__ = [
     "Base",
@@ -24,5 +25,6 @@ __all__ = [
     "StudySession",
     "StudyProgress",
     "PracticeAttempt",
+    "AdminAuditLog",
 ]
 

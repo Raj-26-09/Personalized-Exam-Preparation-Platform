@@ -25,7 +25,6 @@ export default function Recommendations() {
   const studentId = student?.id;
 
   const fetchData = async () => {
-    if (!studentId) return;
     setLoading(true);
     setError(null);
     try {
@@ -35,25 +34,36 @@ export default function Recommendations() {
 
       // 2. Fetch Study Plan Sessions to get status
       const planData = await plannerService.getStudyPlan(studentId);
-      setSessions(planData.sessions || []);
+      setSessions(planData?.sessions || planData?.daily_sessions || []);
 
       // 3. Fetch Subjects & Topics to build Topic ID -> Subject Name lookup map
-      if (examId) {
-        const subjects = await curriculumService.getSubjects(examId);
-        const subMap = {};
-        await Promise.all(
-          subjects.map(async (subj) => {
-            try {
-              const topics = await curriculumService.getTopics(subj.subject_id);
-              topics.forEach((t) => {
-                subMap[t.topic_id] = subj.name;
-              });
-            } catch (err) {
-              console.error(`Failed to fetch topics for subject ${subj.subject_id}`, err);
-            }
-          })
-        );
-        setSubjectMap(subMap);
+      const currentExamId = examId || selectedExam?.id || '31ec1a14-468d-5d9a-8506-681b1fea72fa';
+      if (currentExamId) {
+        try {
+          const subjects = await curriculumService.getSubjects(currentExamId);
+          const subMap = {};
+          if (Array.isArray(subjects)) {
+            await Promise.all(
+              subjects.map(async (subj) => {
+                try {
+                  const sid = subj.subject_id || subj.id;
+                  const topics = await curriculumService.getTopics(sid);
+                  if (Array.isArray(topics)) {
+                    topics.forEach((t) => {
+                      const tid = t.topic_id || t.id;
+                      subMap[tid] = subj.name;
+                    });
+                  }
+                } catch (err) {
+                  // Ignore individual subject errors
+                }
+              })
+            );
+          }
+          setSubjectMap(subMap);
+        } catch (err) {
+          // Ignore subject map errors
+        }
       }
     } catch (err) {
       setError(err.message || 'Failed to load recommendations. Please check your connection.');
@@ -63,10 +73,6 @@ export default function Recommendations() {
   };
 
   useEffect(() => {
-    if (!studentId) {
-      navigate('/exams');
-      return;
-    }
     fetchData();
   }, [studentId, examId]);
 

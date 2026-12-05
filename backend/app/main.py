@@ -18,6 +18,7 @@ from app.api.routers import progress
 from app.api.routers import analytics
 from app.api.routers import dashboard
 from app.api.routers import health
+from app.api.routers import admin
 
 app = FastAPI(
     title=settings.project_name,
@@ -56,6 +57,13 @@ app.include_router(progress.router, prefix="/api")
 app.include_router(analytics.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(health.router, prefix="/api")
+app.include_router(admin.router, prefix="/api")
+
+# Static files for hosted media (PDF question papers, etc.)
+from fastapi.staticfiles import StaticFiles
+media_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(__file__)), "media"))
+os.makedirs(media_dir, exist_ok=True)
+app.mount("/media", StaticFiles(directory=media_dir), name="media")
 
 @app.get("/")
 def root():

@@ -226,32 +226,50 @@ export default function MoltenMetal({
       targetMouse[1] = 1.0 - (e.clientY - rect.top) / rect.height;
     };
 
-    container.addEventListener('mousemove', handleMouseMove);
+    container.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     const resize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || 600;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(uResLoc, canvas.width, canvas.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1);
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        gl.viewport(0, 0, targetW, targetH);
+        gl.uniform2f(uResLoc, targetW, targetH);
+      }
     };
 
     window.addEventListener('resize', resize);
     resize();
 
-    let animationId;
+    let animationId = null;
+    let isVisible = true;
+    let isRunning = false;
+    let lastRenderTime = 0;
     const startTime = performance.now();
 
-    const render = () => {
+    const render = (now) => {
+      if (!isVisible) {
+        isRunning = false;
+        return;
+      }
+
       animationId = requestAnimationFrame(render);
+      isRunning = true;
+
+      // Balance GPU & CPU load: Throttle background shader loop to ~30 FPS
+      if (now - lastRenderTime < 32) return;
+      lastRenderTime = now;
 
       currentMouse[0] += 0.05 * (targetMouse[0] - currentMouse[0]);
       currentMouse[1] += 0.05 * (targetMouse[1] - currentMouse[1]);
       gl.uniform2f(uMouseLoc, currentMouse[0], currentMouse[1]);
 
-      const elapsed = (performance.now() - startTime) * 0.001;
+      const elapsed = (now - startTime) * 0.001;
       gl.uniform1f(uTimeLoc, elapsed);
 
       gl.clearColor(0, 0, 0, 0);
@@ -259,10 +277,34 @@ export default function MoltenMetal({
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
 
-    render();
+    // IntersectionObserver to pause rendering when offscreen
+    let observer = null;
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = entry.isIntersecting;
+          if (isVisible && !isRunning) {
+            render(performance.now());
+          } else if (!isVisible && animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+            isRunning = false;
+          }
+        },
+        { rootMargin: '100px 0px' }
+      );
+      observer.observe(container);
+    } else {
+      render(performance.now());
+    }
 
     return () => {
-      cancelAnimationFrame(animationId);
+      if (observer) {
+        observer.disconnect();
+      }
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
       window.removeEventListener('resize', resize);
       container.removeEventListener('mousemove', handleMouseMove);
       if (gl) {

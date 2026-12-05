@@ -1,17 +1,57 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService, studentService } from '../services/api';
-import { mockResources } from '../data/mockResources';
 
 const StudentContext = createContext(null);
 
-export function StudentProvider({ children }) {
-  // JWT Token State
-  const [token, setTokenState] = useState(() => localStorage.getItem('examprep-token') || '');
+export function cleanExamTitle(raw) {
+  if (!raw || typeof raw !== 'string') return 'GATE CSE 2026';
+  if (raw.includes('dtype:') || raw.includes('Name:') || raw.includes('exam GATE')) {
+    const match = raw.match(/GATE\s+[A-Z0-9]+|JEE\s+[A-Za-z0-9]+|NEET\s+[A-Za-z0-9]+|UPSC\s+[A-Za-z0-9]+/i);
+    if (match) return match[0].toUpperCase() + ' 2026';
+    const cleaned = raw.replace(/exam\s+/gi, ' ').split('\n')[0].replace(/Name:.*|dtype:.*/g, '').trim();
+    return cleaned || 'GATE CSE 2026';
+  }
+  return raw;
+}
 
-  // Student Profile
+function normalizeExam(exam) {
+  if (!exam || typeof exam !== 'object') return null;
+  const examId = exam.id || exam.exam_id || '';
+  if (!examId) return null;
+  const rawTitle = exam.name || exam.title || 'Curriculum Path';
+  const cleanTitle = cleanExamTitle(rawTitle);
+  return {
+    ...exam,
+    id: examId,
+    exam_id: examId,
+    name: cleanTitle,
+    title: cleanTitle,
+  };
+}
+
+export function StudentProvider({ children }) {
+  // Purge any legacy persistent tokens from localStorage on startup
+  // This guarantees that once the project/window is closed, a new user must sign in
+  useEffect(() => {
+    try {
+      localStorage.removeItem('examprep-token');
+      localStorage.removeItem('examprep-student');
+    } catch (e) {}
+  }, []);
+
+  // JWT Token State (Session Scoped)
+  const [token, setTokenState] = useState(() => {
+    try {
+      return sessionStorage.getItem('examprep-token') || '';
+    } catch (e) {
+      return '';
+    }
+  });
+
+  // Student Profile (Session Scoped)
   const [student, setStudentState] = useState(() => {
     try {
-      const saved = localStorage.getItem('examprep-student');
+      const saved = sessionStorage.getItem('examprep-student');
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
@@ -22,22 +62,51 @@ export function StudentProvider({ children }) {
   const [selectedExam, setSelectedExamState] = useState(() => {
     try {
       const saved = localStorage.getItem('examprep-exam');
-      return saved ? JSON.parse(saved) : {
+      if (!saved) {
+        return normalizeExam({
+          id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+          exam_id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+          name: 'GATE CSE 2026',
+          title: 'GATE CSE 2026',
+          subtitle: 'Computer Science & Engineering',
+          subjectsCount: 11,
+          topicsCount: 78,
+          category: 'Graduation / Competitive Exam',
+          difficulty: 'Hard'
+        });
+      }
+      const parsed = JSON.parse(saved);
+      return normalizeExam(parsed) || normalizeExam({
         id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+        exam_id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+        name: 'GATE CSE 2026',
         title: 'GATE CSE 2026',
-        subtitle: 'Computer Science & Engineering',
-        subjectsCount: 11,
-        topicsCount: 78,
-        category: 'Graduation / Competitive Exam',
-        difficulty: 'Hard'
-      };
+      });
     } catch (e) {
-      return null;
+      return normalizeExam({
+        id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+        exam_id: '31ec1a14-468d-5d9a-8506-681b1fea72fa',
+        name: 'GATE CSE 2026',
+        title: 'GATE CSE 2026',
+      });
     }
   });
 
+  const [onboardingData, setOnboardingDataState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('examprep-onboarding');
+      if (!saved) return {};
+      const parsed = JSON.parse(saved);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  });
+
+  const [assessmentResponses, setAssessmentResponses] = useState({});
+
   // Resources State
-  const [resources, setResourcesState] = useState(mockResources);
+  const [resources, setResourcesState] = useState([]);
 
   // Preparation Category State
   const [prepCategory, setPrepCategory] = useState('INTERMEDIATE');
@@ -71,14 +140,38 @@ export function StudentProvider({ children }) {
   // Helper to sync token & user state
   const setToken = (newToken) => {
     if (newToken) {
-      localStorage.setItem('examprep-token', newToken);
+      sessionStorage.setItem('examprep-token', newToken);
       setTokenState(newToken);
     } else {
-      localStorage.removeItem('examprep-token');
+      sessionStorage.removeItem('examprep-token');
+      sessionStorage.removeItem('examprep-student');
       setTokenState('');
       setStudentState(null);
-      localStorage.removeItem('examprep-student');
     }
+    try {
+      localStorage.removeItem('examprep-token');
+      localStorage.removeItem('examprep-student');
+    } catch (e) {}
+  };
+
+  const setSelectedExam = (exam) => {
+    const normalized = normalizeExam(exam);
+    setSelectedExamState(normalized);
+    if (normalized) {
+      try {
+        localStorage.setItem('examprep-exam', JSON.stringify(normalized));
+      } catch (e) {}
+    } else {
+      localStorage.removeItem('examprep-exam');
+    }
+  };
+
+  const setOnboardingData = (data) => {
+    const safeData = data && typeof data === 'object' ? data : {};
+    setOnboardingDataState(safeData);
+    try {
+      sessionStorage.setItem('examprep-onboarding', JSON.stringify(safeData));
+    } catch (e) {}
   };
 
   // Fetch current authenticated user on app load if token exists
@@ -87,7 +180,7 @@ export function StudentProvider({ children }) {
       authService.getMe()
         .then(user => {
           setStudentState(user);
-          localStorage.setItem('examprep-student', JSON.stringify(user));
+          sessionStorage.setItem('examprep-student', JSON.stringify(user));
         })
         .catch(err => {
           console.warn("Session expired or invalid token:", err.message);
@@ -103,7 +196,7 @@ export function StudentProvider({ children }) {
       const res = await authService.login(email, password);
       setToken(res.access_token);
       setStudentState(res.user);
-      localStorage.setItem('examprep-student', JSON.stringify(res.user));
+      sessionStorage.setItem('examprep-student', JSON.stringify(res.user));
       addToast(`Welcome back, ${res.user.full_name.split(' ')[0]}!`, 'success');
       return res;
     } catch (err) {
@@ -120,11 +213,31 @@ export function StudentProvider({ children }) {
       const res = await authService.register(formData);
       setToken(res.access_token);
       setStudentState(res.user);
-      localStorage.setItem('examprep-student', JSON.stringify(res.user));
-      addToast('Registration successful! Welcome to Exam Preparation Platform.', 'success');
+      sessionStorage.setItem('examprep-student', JSON.stringify(res.user));
+      addToast('Registration successful! Welcome to PrepAI.', 'success');
       return res;
     } catch (err) {
       addToast(err.message || 'Registration failed.', 'error');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithGoogle = async (credentialOrPayload) => {
+    setLoading(true);
+    try {
+      const payload = typeof credentialOrPayload === 'string'
+        ? { credential: credentialOrPayload }
+        : credentialOrPayload;
+      const res = await authService.googleLogin(payload);
+      setToken(res.access_token);
+      setStudentState(res.user);
+      sessionStorage.setItem('examprep-student', JSON.stringify(res.user));
+      addToast(`Welcome, ${res.user.full_name.split(' ')[0]}!`, 'success');
+      return res;
+    } catch (err) {
+      addToast(err.message || 'Google sign-in failed.', 'error');
       throw err;
     } finally {
       setLoading(false);
@@ -146,7 +259,7 @@ export function StudentProvider({ children }) {
     try {
       const updated = await studentService.updateMe(profileData);
       setStudentState(updated);
-      localStorage.setItem('examprep-student', JSON.stringify(updated));
+      sessionStorage.setItem('examprep-student', JSON.stringify(updated));
       addToast('Profile updated successfully!', 'success');
       return updated;
     } catch (err) {
@@ -155,38 +268,135 @@ export function StudentProvider({ children }) {
     }
   };
 
+  const uploadAvatar = async (file) => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const updated = await studentService.uploadAvatar(formData);
+      setStudentState(updated);
+      sessionStorage.setItem('examprep-student', JSON.stringify(updated));
+      addToast('Profile picture updated successfully!', 'success');
+      return updated;
+    } catch (err) {
+      addToast(err.message || 'Failed to upload profile picture.', 'error');
+      throw err;
+    }
+  };
+
+  const deleteAvatar = async () => {
+    try {
+      const updated = await studentService.deleteAvatar();
+      setStudentState(updated);
+      sessionStorage.setItem('examprep-student', JSON.stringify(updated));
+      addToast('Profile picture removed.', 'info');
+      return updated;
+    } catch (err) {
+      addToast(err.message || 'Failed to remove profile picture.', 'error');
+      throw err;
+    }
+  };
+
+  const resetAllProgress = async () => {
+    try {
+      sessionStorage.removeItem('examprep-onboarding');
+      localStorage.removeItem('examprep-onboarding');
+
+      setOnboardingDataState({});
+      setAssessmentResponses({});
+      setCompletedTopicIds([]);
+      addToast('Local state and cache reset successfully.', 'info');
+    } catch (e) {
+      console.error('Error resetting progress cache:', e);
+    }
+  };
+
+  const role = student?.role || 'student';
+  const isAdmin = (student?.role || '').toLowerCase() === 'admin';
+
+  const contextValue = React.useMemo(() => ({
+    token,
+    student,
+    setStudent: setStudentState,
+    isAuthenticated: !!token,
+    role,
+    isAdmin,
+    selectedExam,
+    setSelectedExam,
+    onboardingData,
+    setOnboardingData,
+    assessmentResponses,
+    setAssessmentResponses,
+    resources,
+    toggleResourceBookmark,
+    prepCategory,
+    setPrepCategory,
+    completedTopicIds,
+    setCompletedTopicIds,
+    loginUser,
+    registerUser,
+    loginWithGoogle,
+    logoutUser,
+    updateProfile,
+    uploadAvatar,
+    deleteAvatar,
+    resetAllProgress,
+    loading,
+    toasts,
+    addToast,
+    removeToast
+  }), [
+    token,
+    student,
+    role,
+    isAdmin,
+    selectedExam,
+    onboardingData,
+    assessmentResponses,
+    resources,
+    prepCategory,
+    completedTopicIds,
+    loading,
+    toasts
+  ]);
+
   return (
-    <StudentContext.Provider value={{
-      token,
-      student,
-      setStudent: setStudentState,
-      isAuthenticated: !!token,
-      selectedExam,
-      setSelectedExam: setSelectedExamState,
-      resources,
-      toggleResourceBookmark,
-      prepCategory,
-      setPrepCategory,
-      completedTopicIds,
-      setCompletedTopicIds,
-      loginUser,
-      registerUser,
-      logoutUser,
-      updateProfile,
-      loading,
-      toasts,
-      addToast,
-      removeToast
-    }}>
+    <StudentContext.Provider value={contextValue}>
       {children}
     </StudentContext.Provider>
   );
 }
 
+const defaultStudentContext = {
+  token: '',
+  student: null,
+  isAuthenticated: false,
+  role: 'student',
+  isAdmin: false,
+  selectedExam: null,
+  setSelectedExam: () => {},
+  onboardingData: {},
+  setOnboardingData: () => {},
+  assessmentResponses: {},
+  setAssessmentResponses: () => {},
+  resources: [],
+  toggleResourceBookmark: () => {},
+  prepCategory: 'INTERMEDIATE',
+  setPrepCategory: () => {},
+  completedTopicIds: [],
+  setCompletedTopicIds: () => {},
+  loginUser: async () => {},
+  registerUser: async () => {},
+  logoutUser: async () => {},
+  updateProfile: async () => {},
+  uploadAvatar: async () => {},
+  deleteAvatar: async () => {},
+  loading: false,
+  toasts: [],
+  addToast: () => {},
+  removeToast: () => {}
+};
+
 export function useStudent() {
   const context = useContext(StudentContext);
-  if (!context) {
-    throw new Error('useStudent must be used within a StudentProvider');
-  }
-  return context;
+  return context || defaultStudentContext;
 }

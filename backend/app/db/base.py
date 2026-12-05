@@ -15,3 +15,5 @@ from app.models.question import Question  # noqa
 from app.models.student import Student, StudentAssessment, StudentTopicSelection  # noqa
 from app.models.assessment import AssessmentSession, AssessmentMessage  # noqa
 from app.models.planner import StudySession, StudyProgress  # noqa
+from app.models.practice import PracticeAttempt  # noqa
+from app.models.audit_log import AdminAuditLog  # noqa

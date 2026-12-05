@@ -1,221 +1,306 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useStudent } from '../context/StudentContext';
-import { dashboardService } from '../services/api';
 import { 
-  Sparkles, 
-  TrendingUp, 
-  BookOpen, 
-  Clock, 
-  CheckCircle2, 
-  Flame, 
-  Target, 
-  ArrowRight, 
-  Pencil, 
-  CalendarDays,
-  Award,
-  Layers,
-  Loader2
-} from 'lucide-react';
-import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/ProgressBar';
+  dashboardService, 
+  progressService, 
+  recommendationService, 
+  curriculumService,
+  roadmapService
+} from '../services/api';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+
+import DashboardWelcome from '../components/dashboard/DashboardWelcome';
+import TodaysFocus from '../components/dashboard/TodaysFocus';
+import PreparationSnapshot from '../components/dashboard/PreparationSnapshot';
+import RoadmapContinuation from '../components/dashboard/RoadmapContinuation';
+import WeakAreasCard from '../components/dashboard/WeakAreasCard';
+import RecentPerformanceCard from '../components/dashboard/RecentPerformanceCard';
+import RecommendedResources from '../components/dashboard/RecommendedResources';
+import DashboardSkeleton from '../components/dashboard/DashboardSkeleton';
+
+const pageVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.04,
+    },
+  },
+};
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1.0] },
+  },
+};
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { student, prepCategory } = useStudent();
-  const [dashData, setDashData] = useState(null);
+  const { student, selectedExam, prepCategory, addToast } = useStudent();
+
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
+  // Real live data states
+  const [metrics, setMetrics] = useState({
+    overall_completion_percentage: 0,
+    topics_completed: 0,
+    total_topics: 0,
+    study_hours_total: 0,
+    current_streak_days: 0,
+    practice_accuracy: 0,
+    pending_topics: 0
+  });
+  const [recommendedTopic, setRecommendedTopic] = useState(null);
+  const [subjectMastery, setSubjectMastery] = useState([]);
+  const [roadmapProgress, setRoadmapProgress] = useState({
+    subject: '',
+    topic: '',
+    progress: 0,
+    completedCount: 0,
+    totalCount: 0
+  });
+  const [recentSessions, setRecentSessions] = useState([]);
+  const [recommendedResources, setRecommendedResources] = useState([]);
+
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      // Parallelize all backend fetches to eliminate sequential network stalling
+      const [dashSettled, progSettled, recSettled, subjSettled, resSettled, roadSettled] = await Promise.allSettled([
+        dashboardService.getDashboard(),
+        progressService.getOverallProgress(),
+        recommendationService.getNextRecommendedTopic(),
+        progressService.getSubjectProgress(),
+        curriculumService.getAllResources(4),
+        roadmapService.getRoadmap()
+      ]);
+
+      const dashRes = dashSettled.status === 'fulfilled' ? dashSettled.value : null;
+      const progressRes = progSettled.status === 'fulfilled' ? progSettled.value : null;
+      const recTopicRes = recSettled.status === 'fulfilled' ? recSettled.value : null;
+      const subjectsRes = subjSettled.status === 'fulfilled' ? subjSettled.value : null;
+      const resourcesRes = resSettled.status === 'fulfilled' ? resSettled.value : null;
+      const roadmapRes = roadSettled.status === 'fulfilled' ? roadSettled.value : null;
+
+      // 1. Compile live metrics
+      const compiledMetrics = {
+        overall_completion_percentage: 
+          progressRes?.overall_percentage ?? 
+          dashRes?.metrics?.overall_completion_percentage ?? 
+          0,
+        topics_completed: 
+          progressRes?.topics_completed ?? 
+          dashRes?.metrics?.topics_completed ?? 
+          0,
+        total_topics: 
+          progressRes?.total_topics ?? 
+          dashRes?.metrics?.total_topics ?? 
+          0,
+        study_hours_total: 
+          progressRes?.study_hours_total ?? 
+          dashRes?.metrics?.study_hours_total ?? 
+          0,
+        current_streak_days: 
+          progressRes?.current_streak_days ?? 
+          dashRes?.metrics?.current_streak_days ?? 
+          0,
+        practice_accuracy: 
+          dashRes?.metrics?.practice_accuracy ?? 
+          0,
+        pending_topics: 
+          progressRes?.pending_topics ??
+          dashRes?.metrics?.pending_topics ?? 
+          0
+      };
+      setMetrics(compiledMetrics);
+
+      // 2. Compile recommended topic for "Today's Focus"
+      if (recTopicRes && recTopicRes.topic_name) {
+        setRecommendedTopic({
+          topic_id: recTopicRes.topic_id,
+          topic_title: recTopicRes.topic_name,
+          subject_name: recTopicRes.subject_name || 'Computer Science',
+          estimated_time: `${recTopicRes.estimated_hours ? Math.round(recTopicRes.estimated_hours * 60) : 45} min estimated`,
+          reason: recTopicRes.reason || 'High exam weightage core curriculum topic.',
+          difficulty: 'High Yield',
+          progress: 0,
+        });
+      } else if (dashRes?.recommended_next) {
+        setRecommendedTopic({
+          ...dashRes.recommended_next,
+          estimated_time: dashRes.recommended_next.estimated_time || '45 min estimated'
+        });
+      }
+
+      // 3. Compile subjects & weak areas
+      if (Array.isArray(subjectsRes) && subjectsRes.length > 0) {
+        setSubjectMastery(subjectsRes);
+      } else if (Array.isArray(dashRes?.subject_mastery) && dashRes.subject_mastery.length > 0) {
+        setSubjectMastery(dashRes.subject_mastery);
+      }
+
+      // 4. Compile roadmap progress
+      if (roadmapRes && Array.isArray(roadmapRes.phases) && roadmapRes.phases.length > 0) {
+        const activePhase = roadmapRes.phases[0];
+        const activeTopic = activePhase.topics?.find(t => t.status === 'In Progress') || activePhase.topics?.[0];
+        const doneCount = activePhase.topics?.filter(t => t.status === 'Completed').length || 0;
+        const totCount = activePhase.topics?.length || 0;
+        setRoadmapProgress({
+          subject: activePhase.title || activePhase.name || 'Core Curriculum',
+          topic: activeTopic?.title || activeTopic?.name || 'Syllabus Milestone',
+          progress: totCount > 0 ? Math.round((doneCount / totCount) * 100) : 0,
+          completedCount: doneCount,
+          totalCount: totCount
+        });
+      }
+
+      // 6. Real recent sessions
+      if (Array.isArray(dashRes?.recent_sessions)) {
+        setRecentSessions(dashRes.recent_sessions);
+      }
+
+      // 7. Compile recommended resources
+      if (Array.isArray(resourcesRes) && resourcesRes.length > 0) {
+        setRecommendedResources(
+          resourcesRes.filter(r => r.is_active !== false).slice(0, 4).map(r => ({
+            id: r.id,
+            title: r.resource_name || r.title || 'Curriculum Resource',
+            type: r.resource_type || r.type || 'PDF',
+            duration: r.duration || '45 min',
+            topic: r.subject_name || 'GATE CSE Prep',
+            url: r.url || '#'
+          }))
+        );
+      }
+
+    } catch (err) {
+      const msg = err.message || 'Unable to sync exam preparation dashboard.';
+      setError(msg);
+      addToast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedExam, student, addToast]);
 
   useEffect(() => {
-    async function loadDashboard() {
-      setLoading(true);
-      try {
-        const res = await dashboardService.getDashboard();
-        if (res) setDashData(res);
-      } catch (err) {
-        console.warn("Using fallback dashboard data:", err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadDashboard();
-  }, []);
+    loadDashboardData();
+  }, [loadDashboardData]);
 
-  const metrics = dashData?.metrics || {
-    overall_completion_percentage: 68,
-    topics_completed: 24,
-    study_hours_total: 42,
-    current_streak_days: 7,
-    practice_questions_solved: 186,
-    pending_topics: 18
-  };
+  const studentName = student?.full_name || student?.fullName || 'Student';
+  const rawExamTitle = selectedExam?.title || selectedExam?.name || student?.selected_exam || 'Target Exam';
+  const examTitle = typeof rawExamTitle === 'string' && (rawExamTitle.includes('Name:') || rawExamTitle.includes('dtype:'))
+    ? 'GATE CSE 2026'
+    : rawExamTitle;
+  const currentCategory = student?.preparation_category || prepCategory || 'INTERMEDIATE';
 
-  const primaryRec = dashData?.recommended_next || {
-    topic_id: "top_os_01",
-    topic_title: "Process Scheduling & CPU Management",
-    subject_name: "Operating Systems",
-    estimated_time: "90 mins",
-    reason: "High GATE mark frequency. Master Gantt chart numerical calculations to secure +4 score advantage.",
-    prerequisite_text: "Prerequisites Met: Basic OS Concepts",
-    difficulty: "Medium"
-  };
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
 
-  const todaysPlan = dashData?.todays_plan || [
-    { id: "t1", title: "DBMS: Normalization & BCNF", time_slot: "09:00 AM", duration_minutes: 60, priority: "HIGH", completed: true },
-    { id: "t2", title: "OS: CPU Scheduling Gantt Charts", time_slot: "11:30 AM", duration_minutes: 90, priority: "HIGH", completed: false },
-    { id: "t3", title: "Algorithms: Graph Dijkstra Practice", time_slot: "05:00 PM", duration_minutes: 60, priority: "MEDIUM", completed: false }
-  ];
+  if (error && !metrics.total_topics) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.3 }}
+        className="p-8 text-center space-y-4 bg-[#0e1921]/90 border border-[#1d3a47] rounded-3xl max-w-lg mx-auto my-12 shadow-2xl"
+      >
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-6 h-6" />
+        </div>
+        <div>
+          <h3 className="text-base font-bold text-[#F2F0EF]">Dashboard Sync Error</h3>
+          <p className="text-xs text-rose-300 mt-1">{error}</p>
+        </div>
+        <motion.button
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={loadDashboardData}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#245F73] text-[#F2F0EF] hover:bg-[#2c748c] transition-all cursor-pointer shadow-md"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Retry Loading</span>
+        </motion.button>
+      </motion.div>
+    );
+  }
 
-  const subjectMastery = dashData?.subject_mastery || [
-    { name: "DBMS", progress: 83 },
-    { name: "Programming & Data Structures", progress: 74 },
-    { name: "Operating Systems", progress: 58 },
-    { name: "Computer Networks", progress: 46 }
-  ];
-
-  const stats = [
-    { label: 'Overall Completion', val: `${metrics.overall_completion_percentage}%`, sub: `${metrics.topics_completed} Topics`, icon: TrendingUp, color: 'blue' },
-    { label: 'Topics Completed', val: `${metrics.topics_completed}`, sub: `${metrics.pending_topics} Pending`, icon: CheckCircle2, color: 'green' },
-    { label: 'Total Study Hours', val: `${metrics.study_hours_total}h`, sub: 'Target: 120h', icon: Clock, color: 'indigo' },
-    { label: 'Current Streak', val: `${metrics.current_streak_days} Days`, sub: 'Active Momentum', icon: Flame, color: 'amber' },
-    { label: 'Practice Questions', val: `${metrics.practice_questions_solved}`, sub: '78% Accuracy', icon: Pencil, color: 'purple' },
-    { label: 'Pending Topics', val: `${metrics.pending_topics}`, sub: 'Phase 3 & 4', icon: Target, color: 'rose' }
-  ];
-
-  const studentName = student?.full_name || student?.fullName || dashData?.student_name || "Alex";
+  // Derive weak topics from live subject mastery data
+  const weakTopicsList = subjectMastery.length > 0 
+    ? subjectMastery.map((s, idx) => {
+        const masteryVal = typeof s.progress === 'number' ? s.progress : (s.progress_percentage ?? 0);
+        return {
+          id: s.id || idx,
+          name: s.name || s.subject_name || 'Subject',
+          subject: s.name || s.subject_name || 'Curriculum',
+          mastery: masteryVal,
+          encouragingText: masteryVal >= 60 
+            ? "Almost mastered" 
+            : masteryVal >= 48 
+            ? "You're getting there" 
+            : "Needs more practice"
+        };
+      })
+    : [];
 
   return (
-    <div className="space-y-8 pb-8">
-      {/* Top Greeting Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-blue-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Badge variant="blue" size="sm">{student?.selected_exam || "GATE CSE 2026"}</Badge>
-            <Badge variant="amber" size="sm">{prepCategory}</Badge>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Good morning, {studentName.split(' ')[0]} 👋
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Here's your personalized preparation overview. Focus on your weak high-yield topics today.
-          </p>
-        </div>
+    <motion.div
+      variants={pageVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6 pb-12 text-[#F2F0EF]"
+    >
+      {/* 1. Header: Greeting + Context */}
+      <motion.section variants={sectionVariants}>
+        <DashboardWelcome
+          studentName={studentName}
+          examTitle={examTitle}
+          prepCategory={currentCategory}
+          streakDays={metrics.current_streak_days}
+        />
+      </motion.section>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="primary"
-            size="md"
-            icon={Sparkles}
-            onClick={() => navigate('/assessment')}
-          >
-            Start Diagnostic Test
-          </Button>
-        </div>
-      </div>
+      {/* 2. PRIMARY ACTION / TODAY'S FOCUS */}
+      <motion.section variants={sectionVariants}>
+        <TodaysFocus
+          recommendedTopic={recommendedTopic}
+        />
+      </motion.section>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-20 text-blue-600">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      ) : (
-        <>
-          {/* Key Metrics Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {stats.map((st, idx) => {
-              const Icon = st.icon;
-              return (
-                <Card key={idx} className="p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-500">{st.label}</span>
-                    <Icon className="w-4 h-4 text-blue-500" />
-                  </div>
-                  <p className="text-xl font-extrabold text-slate-900 dark:text-white">{st.val}</p>
-                  <span className="text-[10px] text-slate-400 font-medium block">{st.sub}</span>
-                </Card>
-              );
-            })}
-          </div>
+      {/* 3. Preparation Snapshot (Compact 4-metric overview with visual bars) */}
+      <motion.section variants={sectionVariants}>
+        <PreparationSnapshot 
+          metrics={metrics} 
+          weakCount={weakTopicsList.filter(w => w.mastery < 60).length} 
+        />
+      </motion.section>
 
-          {/* Main Content Grid: Recommended Next Topic Card & Today's Plan */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Primary Recommended Card */}
-            <Card className="lg:col-span-7 p-6 sm:p-8 space-y-6 bg-gradient-to-br from-white to-blue-50/30 dark:from-slate-900 dark:to-blue-950/20 border-blue-200 dark:border-blue-900 shadow-md">
-              <div className="flex items-center justify-between">
-                <Badge variant="blue" icon={Sparkles}>PRIMARY RECOMMENDED FOCUS</Badge>
-                <span className="text-xs font-semibold text-slate-400">Est. {primaryRec.estimated_time || "90 mins"}</span>
-              </div>
+      {/* 4. Core Work Center: Roadmap Milestone + Weak Areas + Performance Trend */}
+      <motion.section variants={sectionVariants} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <RoadmapContinuation
+          subject={roadmapProgress.subject}
+          topic={roadmapProgress.topic}
+          progress={roadmapProgress.progress}
+          completedCount={roadmapProgress.completedCount}
+          totalCount={roadmapProgress.totalCount}
+        />
+        <WeakAreasCard weakTopics={weakTopicsList.slice(0, 3)} />
+        <RecentPerformanceCard recentSessions={recentSessions} />
+      </motion.section>
 
-              <div>
-                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">{primaryRec.subject_name}</span>
-                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-1">
-                  {primaryRec.topic_title}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                  {primaryRec.reason}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200/60 dark:border-slate-800">
-                <span className="text-xs text-emerald-600 font-semibold">{primaryRec.prerequisite_text}</span>
-                <Button
-                  variant="primary"
-                  icon={ArrowRight}
-                  iconPosition="right"
-                  onClick={() => navigate(`/recommendations`)}
-                >
-                  Start Topic Module
-                </Button>
-              </div>
-            </Card>
-
-            {/* Today's Schedule */}
-            <Card className="lg:col-span-5 p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <CalendarDays className="w-4 h-4 text-blue-500" /> Today's Scheduled Plan
-                </h3>
-                <Button variant="ghost" size="sm" onClick={() => navigate('/planner')}>
-                  Full Plan
-                </Button>
-              </div>
-
-              <div className="space-y-3">
-                {todaysPlan.map((task) => (
-                  <div key={task.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs">
-                    <div>
-                      <h4 className={`font-bold ${task.completed ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}`}>
-                        {task.title}
-                      </h4>
-                      <span className="text-slate-400 text-[10px]">{task.time_slot} ({task.duration_minutes} mins)</span>
-                    </div>
-                    <Badge variant={task.completed ? 'green' : 'amber'} size="sm">
-                      {task.completed ? 'Done' : 'Pending'}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
-
-          {/* Subject Mastery Progress Bars */}
-          <Card className="p-6 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Core Subject Completion</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {subjectMastery.map((sub, idx) => (
-                <div key={idx} className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-800 dark:text-slate-200">{sub.name}</span>
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">{sub.progress}%</span>
-                  </div>
-                  <ProgressBar percentage={sub.progress} height={6} />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </>
-      )}
-    </div>
+      {/* 8. Recommended Resources (Personalized 3-4 items) */}
+      <motion.section variants={sectionVariants}>
+        <RecommendedResources resources={recommendedResources} />
+      </motion.section>
+    </motion.div>
   );
 }

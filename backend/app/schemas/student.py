@@ -6,10 +6,13 @@ from datetime import datetime
 class StudentBase(BaseModel):
     full_name: str
     email: Optional[EmailStr] = None
+    profile_picture: Optional[str] = None
+    google_id: Optional[str] = None
     college_name: Optional[str] = None
     degree: Optional[str] = None
     graduation_year: Optional[int] = None
     selected_exam: Optional[str] = None
+    role: str = "student"
 
 class StudentCreate(StudentBase):
     pass

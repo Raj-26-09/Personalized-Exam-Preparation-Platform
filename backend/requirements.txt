@@ -13,4 +13,7 @@ bcrypt
 pyjwt
 pytest
 httpx
+google-auth
+cloudinary
+python-multipart
 

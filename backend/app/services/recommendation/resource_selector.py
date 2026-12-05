@@ -15,7 +15,10 @@ def get_resources_for_topic(topic_id: str, db: Optional[Session] = None) -> Dict
     # 1. Query Database if session is provided
     if db:
         try:
-            db_res = db.query(Resource).filter(Resource.topic_id == topic_id).all()
+            db_res = db.query(Resource).filter(
+                Resource.topic_id == topic_id,
+                Resource.is_active == True
+            ).all()
             for r in db_res:
                 r_type = str(r.resource_type or "").lower()
                 r_platform = str(r.platform or "").lower()

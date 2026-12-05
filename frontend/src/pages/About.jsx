@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Target, Layers, Sparkles, CheckCircle2, ShieldCheck, ArrowRight, Brain, BookOpen } from 'lucide-react';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
